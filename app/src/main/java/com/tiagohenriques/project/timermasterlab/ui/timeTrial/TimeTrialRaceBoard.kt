@@ -83,7 +83,7 @@ fun TimeTrialRaceBoard(
             )
         }
     } else {
-        Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             QueuePane(
                 queued = queued,
                 onStart = onStart,
@@ -189,7 +189,7 @@ private fun RacePane(
     rows: LazyListScope.() -> Unit,
 ) {
     val metrics = LocalUiMetrics.current
-    val paneGap = if (LocalWindowSize.current.widthClass == WindowSize.WidthClass.Compact) 1.dp else 4.dp
+    val paneGap = 10.dp
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(paneGap)) {
         Row(
             modifier = Modifier
@@ -261,12 +261,12 @@ private fun AthleteRaceRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .padding(horizontal = 8.dp),
+                .heightIn(min = 62.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             OrderBadge(item.startOrder, liveRaceStatusColor(status))
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.athlete.name,
@@ -338,7 +338,7 @@ private fun AthleteRaceRow(
 private fun OrderBadge(order: Int, accent: Color) {
     Box(
         modifier = Modifier
-            .size(32.dp)
+            .size(40.dp)
             .background(accent, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
