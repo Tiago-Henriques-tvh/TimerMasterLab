@@ -10,6 +10,7 @@ import com.tiagohenriques.project.timermasterlab.data.repositories.SessionReposi
 import com.tiagohenriques.project.timermasterlab.data.repositories.SessionResultRepository
 import com.tiagohenriques.project.timermasterlab.data.repositories.StartListEntryRepository
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +23,9 @@ import java.time.Instant
 data class TimeTrialUiState(
     val draft: List<DraftTimeTrialItem> = emptyList(),
     val hasEnded: Boolean = false,
+    val abortRequested: Boolean = false,
+    val isSaving: Boolean = false,
+    val saveError: Boolean = false,
 )
 
 data class DraftTimeTrialItem(
@@ -31,6 +35,7 @@ data class DraftTimeTrialItem(
     val startOrder: Int,
     val distance: Float,
     val isIgnored: Boolean = false,
+    val actualStartOrder: Int? = null,
 )
 
 private fun List<DraftTimeTrialItem>.isComplete(): Boolean =
@@ -58,6 +63,8 @@ class BeginTimeTrialViewModel(
 
     private var globalTimerJob: Job? = null
     private var sessionStartTime: Long = 0L
+    private var lastWrite: Job? = null
+    private var nextStartOrder = 0
 
     init {
         viewModelScope.launch {
@@ -83,8 +90,9 @@ class BeginTimeTrialViewModel(
     }
 
     fun startAthlete(item: DraftTimeTrialItem) {
+        if (_uiState.value.abortRequested || _uiState.value.hasEnded) return
         val current = _uiState.value.draft.firstOrNull { it.athlete.id == item.athlete.id } ?: return
-        if (current.result?.startedAt != null) return
+        if (current.isIgnored || current.result?.startedAt != null) return
 
         val now = System.currentTimeMillis()
         ensureClock(now)
@@ -99,17 +107,21 @@ class BeginTimeTrialViewModel(
         _uiState.update { state ->
             state.copy(
                 draft = state.draft.map {
-                    if (it.athlete.id == current.athlete.id) it.copy(result = updatedResult) else it
+                    if (it.athlete.id == current.athlete.id) {
+                        it.copy(result = updatedResult, actualStartOrder = nextStartOrder)
+                    } else it
                 },
             )
         }
+        nextStartOrder++
         AppLogger.i(TAG, "Start ${current.athlete.name}")
-        viewModelScope.launch {
+        queueWrite {
             sessionResultRepo.update(updatedResult)
         }
     }
 
     fun ignoreAthlete(item: DraftTimeTrialItem) {
+        if (_uiState.value.abortRequested || _uiState.value.hasEnded) return
         val current = _uiState.value.draft.firstOrNull { it.athlete.id == item.athlete.id } ?: return
         if (current.result?.startedAt != null) return
 
@@ -129,6 +141,7 @@ class BeginTimeTrialViewModel(
     }
 
     fun stopAthlete(item: DraftTimeTrialItem) {
+        if (_uiState.value.abortRequested || _uiState.value.hasEnded) return
         val current = _uiState.value.draft.firstOrNull { it.athlete.id == item.athlete.id } ?: return
         val result = current.result ?: return
         val startedAt = result.startedAt ?: return
@@ -150,8 +163,16 @@ class BeginTimeTrialViewModel(
             state.copy(draft = updatedDraft, hasEnded = finishedAll)
         }
         AppLogger.i(TAG, "Stop ${current.athlete.name} duration=$duration")
-        viewModelScope.launch {
+        queueWrite {
             sessionResultRepo.update(stopped)
+        }
+    }
+
+    private fun queueWrite(write: suspend () -> Unit) {
+        val previous = lastWrite
+        lastWrite = viewModelScope.launch {
+            previous?.join()
+            write()
         }
     }
 
@@ -170,25 +191,45 @@ class BeginTimeTrialViewModel(
     }
 
     fun abortTrial() {
+        val state = _uiState.value
+        if (state.hasEnded || state.isSaving || state.draft.isEmpty()) return
+        val now = System.currentTimeMillis()
+        globalTimerJob?.cancel()
+        globalTimerJob = null
+        if (!state.abortRequested && sessionStartTime != 0L) _sessionTime.value = now - sessionStartTime
+        _nowMillis.value = now
+        val frozenDraft = state.draft.map { item ->
+            val result = item.result
+            val startedAt = result?.startedAt
+            when {
+                startedAt == null -> item.copy(isIgnored = true)
+                (result.duration ?: 0L) <= 0L ->
+                    item.copy(result = result.copy(duration = (now - startedAt).coerceAtLeast(1L)))
+                else -> item
+            }
+        }
+        _uiState.value = state.copy(
+            draft = frozenDraft,
+            abortRequested = true,
+            isSaving = true,
+            saveError = false,
+        )
         viewModelScope.launch {
-            val sessionId = _uiState.value.draft.firstOrNull()?.sessionId
-            if (sessionId != null) {
-                val results = sessionResultRepo.getSessionResultsBySessionId(sessionId).first()
-                results.forEach { sessionResultRepo.delete(it) }
-
-                val trialSession = trialSessionRepo.getTrialSessionById(sessionId).first()
-                trialSessionRepo.delete(trialSession)
+            try {
+                lastWrite?.join()
+                sessionResultRepo.saveAbortedSession(
+                    frozenDraft.first().sessionId,
+                    frozenDraft.mapNotNull { it.result?.takeIf { result -> result.startedAt != null } },
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "Failed to save aborted session", e)
+                _uiState.update { it.copy(isSaving = false, saveError = true) }
+                return@launch
             }
-
-            _uiState.update { state ->
-                val clearedDraft = state.draft.map { it.copy(result = null, isIgnored = false) }
-                state.copy(draft = clearedDraft, hasEnded = false)
-            }
-
-            globalTimerJob?.cancel()
-            globalTimerJob = null
-            _sessionTime.value = 0L
-            _nowMillis.value = System.currentTimeMillis()
+            _uiState.update { it.copy(hasEnded = true, isSaving = false) }
+            enforceMaxSessions()
         }
     }
 

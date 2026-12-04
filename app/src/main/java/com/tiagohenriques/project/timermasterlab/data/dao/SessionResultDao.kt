@@ -24,4 +24,7 @@ interface SessionResultDao {
 
     @Query("SELECT * FROM session_result WHERE sessionId = :sessionId")
     fun getSessionResultsBySessionId(sessionId: Long): Flow<List<SessionResult>>
+
+    @Query("DELETE FROM session_result WHERE sessionId = :sessionId AND athleteId NOT IN (:startedAthleteIds)")
+    suspend fun deleteUnstarted(sessionId: Long, startedAthleteIds: List<Long>)
 }

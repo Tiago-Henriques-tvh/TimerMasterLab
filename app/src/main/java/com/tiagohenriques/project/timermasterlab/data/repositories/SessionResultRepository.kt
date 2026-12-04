@@ -1,6 +1,8 @@
 package com.tiagohenriques.project.timermasterlab.data.repositories
 
+import androidx.room.withTransaction
 import com.tiagohenriques.project.timermasterlab.data.dao.SessionResultDao
+import com.tiagohenriques.project.timermasterlab.data.database.AppDatabase
 import com.tiagohenriques.project.timermasterlab.data.models.SessionResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -11,10 +13,12 @@ interface SessionResultRepository {
     suspend fun update(sessionResult: SessionResult)
     suspend fun delete(sessionResult: SessionResult)
     fun getSessionResultsBySessionId(sessionId: Long): Flow<List<SessionResult>>
+    suspend fun saveAbortedSession(sessionId: Long, startedResults: List<SessionResult>)
 }
 
-class OfflineSessionResultRepository(
+internal class OfflineSessionResultRepository(
     private val sessionResultDao: SessionResultDao,
+    private val database: AppDatabase,
 ) : SessionResultRepository {
     override suspend fun insert(sessionResult: SessionResult): Long =
         withContext(Dispatchers.IO) {
@@ -33,4 +37,13 @@ class OfflineSessionResultRepository(
 
     override fun getSessionResultsBySessionId(sessionId: Long): Flow<List<SessionResult>> =
         sessionResultDao.getSessionResultsBySessionId(sessionId)
+
+    override suspend fun saveAbortedSession(sessionId: Long, startedResults: List<SessionResult>) {
+        withContext(Dispatchers.IO) {
+            database.withTransaction {
+                sessionResultDao.deleteUnstarted(sessionId, startedResults.map { it.athleteId })
+                startedResults.forEach { sessionResultDao.upsertSession(it) }
+            }
+        }
+    }
 }

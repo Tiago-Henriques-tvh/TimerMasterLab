@@ -1,5 +1,6 @@
 package com.tiagohenriques.project.timermasterlab.ui.subScreens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,6 +45,7 @@ fun BeginGroupRaceScreen(navController: NavHostController) {
     var showAbortConfirm by rememberSaveable { mutableStateOf(false) }
     val split = LocalWindowSize.current.widthClass != WindowSize.WidthClass.Compact
 
+    BackHandler(enabled = uiState.abortRequested && !uiState.hasEnded) {}
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { _ ->
         Column(
             modifier = Modifier
@@ -73,15 +75,23 @@ fun BeginGroupRaceScreen(navController: NavHostController) {
                     modifier = Modifier.weight(1f),
                 )
                 LiveRaceActionButton(
-                    label = if (uiState.hasEnded) "Done" else "Abort",
+                    label = when {
+                        uiState.isSaving -> "Saving"
+                        uiState.saveError -> "Retry save"
+                        uiState.hasEnded -> "Done"
+                        else -> "Abort"
+                    },
                     containerColor = if (uiState.hasEnded) {
                         MaterialTheme.colorScheme.primary
                     } else {
                         Color(0xFFB63F3A)
                     },
                     onClick = {
-                        if (!uiState.hasEnded) showAbortConfirm = true else navController.navigateUp()
+                        if (uiState.saveError) viewModel.abortTrial()
+                        else if (!uiState.hasEnded) showAbortConfirm = true
+                        else navController.navigateUp()
                     },
+                    enabled = !uiState.isSaving && (uiState.hasEnded || uiState.draft.isNotEmpty()),
                     contentColor = if (uiState.hasEnded) {
                         MaterialTheme.colorScheme.onPrimary
                     } else {
@@ -89,8 +99,11 @@ fun BeginGroupRaceScreen(navController: NavHostController) {
                     },
                 )
             }
+            if (uiState.saveError) {
+                Text("Could not save the session. Retry before leaving.", color = MaterialTheme.colorScheme.error)
+            }
             GroupRaceBoard(
-                draft = uiState.draft,
+                draft = if (uiState.abortRequested) uiState.draft.filter { it.result?.startedAt != null } else uiState.draft,
                 nowMillis = nowMillis,
                 split = split,
                 onStart = viewModel::startAthletes,
@@ -104,13 +117,12 @@ fun BeginGroupRaceScreen(navController: NavHostController) {
         AlertDialog(
             onDismissRequest = { showAbortConfirm = false },
             title = { Text("Abort session?") },
-            text = { Text("This will abort the current session and discard all recorded times.") },
+            text = { Text("Running timers will stop and their current times will be saved. Athletes who did not start will be excluded.") },
             confirmButton = {
                 TextButton(
                     onClick = {
                         showAbortConfirm = false
                         viewModel.abortTrial()
-                        navController.navigateUp()
                     },
                 ) {
                     Text("Abort", color = MaterialTheme.colorScheme.error)

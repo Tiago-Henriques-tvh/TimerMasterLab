@@ -28,7 +28,7 @@ class AppDataContainer(
     }
 
     override val sessionResultRepository: SessionResultRepository by lazy {
-        OfflineSessionResultRepository(db.sessionResultDao())
+        OfflineSessionResultRepository(db.sessionResultDao(), db)
     }
 
     override val sessionRepository: SessionRepository by lazy {

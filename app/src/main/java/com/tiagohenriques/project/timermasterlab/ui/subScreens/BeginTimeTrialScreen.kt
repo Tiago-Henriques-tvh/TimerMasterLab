@@ -1,5 +1,6 @@
 package com.tiagohenriques.project.timermasterlab.ui.subScreens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,6 +56,7 @@ fun BeginTimeTrialScreen(navController: NavHostController) {
         duration != null && duration > 0L
     }
 
+    BackHandler(enabled = uiState.abortRequested && !uiState.hasEnded) {}
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { _ ->
         Column(
             modifier = Modifier
@@ -68,14 +70,22 @@ fun BeginTimeTrialScreen(navController: NavHostController) {
             RaceClockHeader(
                 sessionTime = sessionTime,
                 hasEnded = uiState.hasEnded,
+                isSaving = uiState.isSaving,
+                saveError = uiState.saveError,
+                canAbort = uiState.draft.isNotEmpty(),
                 onAbortOrDone = {
-                    if (!uiState.hasEnded) {
+                    if (uiState.saveError) {
+                        viewModel.abortTrial()
+                    } else if (!uiState.hasEnded) {
                         showAbortConfirm = true
                     } else {
                         navController.navigateUp()
                     }
                 },
             )
+            if (uiState.saveError) {
+                Text("Could not save the session. Retry before leaving.", color = MaterialTheme.colorScheme.error)
+            }
             TimeTrialRaceBoard(
                 queued = queued,
                 running = running,
@@ -95,7 +105,6 @@ fun BeginTimeTrialScreen(navController: NavHostController) {
             onConfirm = {
                 showAbortConfirm = false
                 viewModel.abortTrial()
-                navController.navigateUp()
             },
             onDismiss = { showAbortConfirm = false },
         )
@@ -120,6 +129,9 @@ fun BeginTimeTrialScreen(navController: NavHostController) {
 private fun RaceClockHeader(
     sessionTime: Long,
     hasEnded: Boolean,
+    isSaving: Boolean,
+    saveError: Boolean,
+    canAbort: Boolean,
     onAbortOrDone: () -> Unit,
 ) {
     Row(
@@ -141,13 +153,19 @@ private fun RaceClockHeader(
             modifier = Modifier.weight(1f),
         )
         LiveRaceActionButton(
-            label = if (hasEnded) "Done" else "Abort",
+            label = when {
+                isSaving -> "Saving"
+                saveError -> "Retry save"
+                hasEnded -> "Done"
+                else -> "Abort"
+            },
             containerColor = if (hasEnded) {
                 MaterialTheme.colorScheme.primary
             } else {
                 Color(0xFFB63F3A)
             },
             onClick = onAbortOrDone,
+            enabled = !isSaving && (hasEnded || canAbort),
             contentColor = if (hasEnded) {
                 MaterialTheme.colorScheme.onPrimary
             } else {
@@ -165,7 +183,7 @@ private fun AbortSessionDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Abort session?") },
-        text = { Text("This will abort the current session and discard all recorded times.") },
+        text = { Text("Running timers will stop and their current times will be saved. Athletes who did not start will be excluded.") },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text("Abort", color = MaterialTheme.colorScheme.error)

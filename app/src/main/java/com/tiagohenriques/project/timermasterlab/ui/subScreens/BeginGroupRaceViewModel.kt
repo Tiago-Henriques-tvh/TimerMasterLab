@@ -2,6 +2,7 @@ package com.tiagohenriques.project.timermasterlab.ui.subScreens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tiagohenriques.project.timermasterlab.logging.AppLogger
 import com.tiagohenriques.project.timermasterlab.data.models.Athlete
 import com.tiagohenriques.project.timermasterlab.data.models.SessionResult
 import com.tiagohenriques.project.timermasterlab.data.repositories.AthletesRepository
@@ -9,6 +10,7 @@ import com.tiagohenriques.project.timermasterlab.data.repositories.SessionReposi
 import com.tiagohenriques.project.timermasterlab.data.repositories.SessionResultRepository
 import com.tiagohenriques.project.timermasterlab.data.repositories.StartListEntryRepository
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +23,9 @@ import java.time.Instant
 data class GroupRaceUiState(
     val draft: List<DraftGroupRaceItem> = emptyList(),
     val hasEnded: Boolean = false,
+    val abortRequested: Boolean = false,
+    val isSaving: Boolean = false,
+    val saveError: Boolean = false,
 )
 
 data class DraftGroupRaceItem(
@@ -48,6 +53,7 @@ class BeginGroupRaceViewModel(
 
     private var globalTimerJob: Job? = null
     private var sessionStartTime: Long = 0L
+    private var lastWrite: Job? = null
 
     init {
         viewModelScope.launch {
@@ -72,6 +78,7 @@ class BeginGroupRaceViewModel(
     }
 
     fun startAthletes(group: Int) {
+        if (_uiState.value.abortRequested || _uiState.value.hasEnded) return
         val now = System.currentTimeMillis()
 
         if (globalTimerJob == null) {
@@ -100,7 +107,7 @@ class BeginGroupRaceViewModel(
                 duration = 0L
             )
 
-            viewModelScope.launch {
+            queueWrite {
                 sessionResultRepo.update(updatedResult)
             }
         }
@@ -126,6 +133,7 @@ class BeginGroupRaceViewModel(
     }
 
     fun stopAthlete(item: DraftGroupRaceItem) {
+        if (_uiState.value.abortRequested || _uiState.value.hasEnded) return
         val current = _uiState.value.draft.firstOrNull { it.athlete.id == item.athlete.id } ?: return
         val result = current.result ?: return
         val startedAt = result.startedAt ?: return
@@ -134,7 +142,7 @@ class BeginGroupRaceViewModel(
         val now = System.currentTimeMillis()
         val duration = (now - startedAt).coerceAtLeast(1L)
 
-        viewModelScope.launch {
+        queueWrite {
             sessionResultRepo.update(result.copy(duration = duration))
         }
 
@@ -160,25 +168,51 @@ class BeginGroupRaceViewModel(
         }
     }
 
+    private fun queueWrite(write: suspend () -> Unit) {
+        val previous = lastWrite
+        lastWrite = viewModelScope.launch {
+            previous?.join()
+            write()
+        }
+    }
+
     fun abortTrial() {
+        val state = _uiState.value
+        if (state.hasEnded || state.isSaving || state.draft.isEmpty()) return
+        val now = System.currentTimeMillis()
+        globalTimerJob?.cancel()
+        globalTimerJob = null
+        if (!state.abortRequested && sessionStartTime != 0L) _sessionTime.value = now - sessionStartTime
+        _nowMillis.value = now
+        val frozenDraft = state.draft.map { item ->
+            val result = item.result
+            val startedAt = result?.startedAt
+            if (startedAt != null && (result.duration ?: 0L) <= 0L) {
+                item.copy(result = result.copy(duration = (now - startedAt).coerceAtLeast(1L)))
+            } else item
+        }
+        _uiState.value = state.copy(
+            draft = frozenDraft,
+            abortRequested = true,
+            isSaving = true,
+            saveError = false,
+        )
         viewModelScope.launch {
-            val sessionId = _uiState.value.draft.firstOrNull()?.sessionId
-            if (sessionId != null) {
-                val results = sessionResultRepo.getSessionResultsBySessionId(sessionId).first()
-                results.forEach { sessionResultRepo.delete(it) }
-
-                val trialSession = sessionRepo.getTrialSessionById(sessionId).first()
-                sessionRepo.delete(trialSession)
+            try {
+                lastWrite?.join()
+                sessionResultRepo.saveAbortedSession(
+                    frozenDraft.first().sessionId,
+                    frozenDraft.mapNotNull { it.result?.takeIf { result -> result.startedAt != null } },
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLogger.e("BeginGroupRace", "Failed to save aborted session", e)
+                _uiState.update { it.copy(isSaving = false, saveError = true) }
+                return@launch
             }
-
-            _uiState.update { state ->
-                val clearedDraft = state.draft.map { it.copy(result = null) }
-                state.copy(draft = clearedDraft, hasEnded = false)
-            }
-
-            globalTimerJob?.cancel()
-            globalTimerJob = null
-            _sessionTime.value = 0L
+            _uiState.update { it.copy(hasEnded = true, isSaving = false) }
+            enforceMaxSessions()
         }
     }
 

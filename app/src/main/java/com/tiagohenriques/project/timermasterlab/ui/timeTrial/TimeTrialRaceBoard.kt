@@ -46,6 +46,12 @@ import com.tiagohenriques.project.timermasterlab.ui.responsive.WindowSize
 import com.tiagohenriques.project.timermasterlab.ui.subScreens.DraftTimeTrialItem
 import com.tiagohenriques.project.timermasterlab.ui.utils.Utils.Companion.formatLiveDuration
 
+internal fun orderFinishLine(
+    running: List<DraftTimeTrialItem>,
+    finished: List<DraftTimeTrialItem>,
+): List<DraftTimeTrialItem> =
+    running.sortedBy { it.actualStartOrder } + finished.sortedBy { it.actualStartOrder }
+
 @Composable
 fun TimeTrialRaceBoard(
     queued: List<DraftTimeTrialItem>,
@@ -59,7 +65,7 @@ fun TimeTrialRaceBoard(
     modifier: Modifier = Modifier,
 ) {
     val gap = LocalUiMetrics.current.gap
-    val finishLine = running.sortedBy { it.startOrder } + finished.sortedBy { it.startOrder }
+    val finishLine = orderFinishLine(running, finished)
 
     if (split) {
         Row(modifier = modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -145,7 +151,7 @@ private fun FinishPane(
         items(
             athletes,
             key = {
-                // Changing keys prevents LazyColumn from following a finished row to the end.
+                // Avoid keeping a finished row as the scroll anchor when it moves to the bottom.
                 val state = if (it.athlete.id in runningIds) "running" else "finished"
                 "f-$state-${it.athlete.id}"
             },
