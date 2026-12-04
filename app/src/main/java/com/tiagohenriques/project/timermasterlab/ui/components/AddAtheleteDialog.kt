@@ -59,7 +59,9 @@ fun AddAthleteDialog(
         uiState.draft.firstOrNull { it.athlete.id == athlete?.id }
     }
 
-    var distance by remember { mutableStateOf(existingDraft?.distanceMeters?.toString() ?: "") }
+    var distance by remember {
+        mutableStateOf(existingDraft?.distanceMeters?.toString()?.removeSuffix(".0") ?: "")
+    }
     var startOrder by remember { mutableStateOf(existingDraft?.startOrder?.toString() ?: "") }
 
     val isEditing = athlete != null
