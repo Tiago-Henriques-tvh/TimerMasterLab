@@ -41,8 +41,6 @@ import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusCol
 import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusLabel
 import com.tiagohenriques.project.timermasterlab.ui.components.pressScale
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
-import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalWindowSize
-import com.tiagohenriques.project.timermasterlab.ui.responsive.WindowSize
 import com.tiagohenriques.project.timermasterlab.ui.subScreens.DraftTimeTrialItem
 import com.tiagohenriques.project.timermasterlab.ui.utils.Utils.Companion.formatLiveDuration
 
@@ -272,8 +270,6 @@ private fun AthleteRaceRow(
                     text = item.athlete.name,
                     style = metrics.title,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = detail,
@@ -295,8 +291,6 @@ private fun AthleteRaceRow(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            } else {
-                Spacer(Modifier.width(48.dp))
             }
 
             Box(

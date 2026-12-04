@@ -25,7 +25,7 @@ You can import a JSON start list or copy the other mode's list from the start-li
 
 ### Aborting a session
 
-If you abort, all running timers stop at the same moment. Already stopped times are preserved, current times for started athletes are saved, and athletes who did not start are excluded. If saving fails, use **Retry save** before leaving the screen.
+If you abort, all running timers stop at the same moment. Already stopped times are preserved, current times for started athletes are saved, and athletes who did not start are excluded. If no athlete started, the session is discarded. If saving fails, use **Retry save** before leaving the screen.
 
 > **Important:** Times frozen by an abort are saved as ordinary results, not marked as verified finishes. They can appear in rankings and exported results.
 

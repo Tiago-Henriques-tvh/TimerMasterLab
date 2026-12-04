@@ -41,8 +41,12 @@ internal class OfflineSessionResultRepository(
     override suspend fun saveAbortedSession(sessionId: Long, startedResults: List<SessionResult>) {
         withContext(Dispatchers.IO) {
             database.withTransaction {
-                sessionResultDao.deleteUnstarted(sessionId, startedResults.map { it.athleteId })
-                startedResults.forEach { sessionResultDao.upsertSession(it) }
+                if (startedResults.isEmpty()) {
+                    database.trialSessionDao().deleteTrialSessionById(sessionId)
+                } else {
+                    sessionResultDao.deleteUnstarted(sessionId, startedResults.map { it.athleteId })
+                    startedResults.forEach { sessionResultDao.upsertSession(it) }
+                }
             }
         }
     }

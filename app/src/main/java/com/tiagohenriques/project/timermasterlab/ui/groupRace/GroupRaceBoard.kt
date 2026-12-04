@@ -222,7 +222,7 @@ private fun GroupRaceAthleteRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .padding(horizontal = 8.dp),
+                .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GroupBadge(
@@ -243,8 +243,6 @@ private fun GroupRaceAthleteRow(
                     text = item.athlete.name,
                     style = metrics.title,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = detail,

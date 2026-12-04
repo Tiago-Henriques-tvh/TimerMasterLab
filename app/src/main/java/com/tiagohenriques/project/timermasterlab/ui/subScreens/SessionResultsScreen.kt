@@ -507,8 +507,6 @@ private fun ResultTableRow(rank: Int?, result: SessionResult, athlete: Athlete?)
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = "Start ${result.startOrder} | ${result.distance} m",

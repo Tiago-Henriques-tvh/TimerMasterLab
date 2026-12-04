@@ -117,7 +117,7 @@ fun BeginGroupRaceScreen(navController: NavHostController) {
         AlertDialog(
             onDismissRequest = { showAbortConfirm = false },
             title = { Text("Abort session?") },
-            text = { Text("Running timers will stop and their current times will be saved. Athletes who did not start will be excluded.") },
+            text = { Text("Running timers will stop and their current times will be saved. Athletes who did not start will be excluded. If no one started, the session will be discarded.") },
             confirmButton = {
                 TextButton(
                     onClick = {

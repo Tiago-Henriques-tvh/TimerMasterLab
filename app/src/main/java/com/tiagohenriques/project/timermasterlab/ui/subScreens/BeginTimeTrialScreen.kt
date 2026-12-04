@@ -183,7 +183,7 @@ private fun AbortSessionDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Abort session?") },
-        text = { Text("Running timers will stop and their current times will be saved. Athletes who did not start will be excluded.") },
+        text = { Text("Running timers will stop and their current times will be saved. Athletes who did not start will be excluded. If no one started, the session will be discarded.") },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text("Abort", color = MaterialTheme.colorScheme.error)

@@ -19,6 +19,9 @@ interface SessionDao {
     @Delete
     suspend fun deleteTrialSession(session: Session)
 
+    @Query("DELETE FROM trial_session WHERE sessionId = :sessionId")
+    suspend fun deleteTrialSessionById(sessionId: Long)
+
     @Query("SELECT * FROM trial_session WHERE sessionId = :sessionId")
     fun getTrialSessionById(sessionId: Long): Flow<Session>
 
