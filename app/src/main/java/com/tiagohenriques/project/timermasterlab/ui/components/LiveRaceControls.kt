@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
-import com.tiagohenriques.project.timermasterlab.ui.theme.primaryLight
 
 enum class LiveRaceStatus {
     Queued,
@@ -25,7 +24,7 @@ enum class LiveRaceStatus {
     Finished,
 }
 
-val liveRaceStartColor = primaryLight
+val liveRaceStartColor = Color(0xFF2E7D32)
 
 @Composable
 fun liveRaceStatusColor(status: LiveRaceStatus): Color = when (status) {
