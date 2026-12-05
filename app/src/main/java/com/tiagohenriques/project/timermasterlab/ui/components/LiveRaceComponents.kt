@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 
 @Composable
@@ -34,10 +35,18 @@ fun LiveRaceLifecycle(
 
 @Composable
 fun rememberFinishLineScrollState(started: Set<Any>): LazyListState {
-    return rememberLazyListState()
+    val listState = rememberLazyListState()
+    LaunchedEffect(started) {
+        listState.scrollToItem(0)
+    }
+    return listState
 }
 
 @Composable
 fun rememberStartQueueScrollState(keys: Set<Any>): LazyListState {
-    return rememberLazyListState()
+    val listState = rememberLazyListState()
+    LaunchedEffect(keys) {
+        listState.scrollToItem(0)
+    }
+    return listState
 }
