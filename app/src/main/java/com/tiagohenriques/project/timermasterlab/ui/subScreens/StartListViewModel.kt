@@ -137,7 +137,7 @@ class StartListViewModel(
                 _uiState.update { it.copy(isLoading = false) }
                 _events.emit(
                     StartListEvent.Message(
-                        "Could not import start list: ${error.message ?: "Please try again."}",
+                        "Could not copy the start list. Please try again.",
                     ),
                 )
                 AppLogger.e(TAG, "Import from $fromMode failed", error)
@@ -152,7 +152,7 @@ class StartListViewModel(
         val parsedMode = Type.fromStringToType(mode.replace("_", " "))
         if (parsedMode == null) {
             _uiState.update { it.copy(isLoading = false) }
-            _events.tryEmit(StartListEvent.Message("Unsupported start-list mode"))
+            _events.tryEmit(StartListEvent.Message("Could not open this start list. Return to the race menu and try again."))
             return
         }
         currentMode = parsedMode
@@ -180,7 +180,7 @@ class StartListViewModel(
                 _uiState.update { it.copy(isLoading = false) }
                 _events.emit(
                     StartListEvent.Message(
-                        "Could not load start list: ${error.message ?: "Please try again."}",
+                        "Could not load the start list. Please try again.",
                     ),
                 )
                 AppLogger.e(TAG, "Loading $currentMode start list failed", error)
@@ -315,7 +315,7 @@ class StartListViewModel(
     fun shareStartListJson(context: Context) {
         val draft = uiState.value.draft
         if (draft.isEmpty()) {
-            viewModelScope.launch { _events.emit(StartListEvent.Message("No athletes to export")) }
+            viewModelScope.launch { _events.emit(StartListEvent.Message("Add athletes before sharing the start list.")) }
             return
         }
         viewModelScope.launch {
@@ -326,8 +326,10 @@ class StartListViewModel(
                 }
                 _events.emit(StartListEvent.ShareFile(file))
                 AppLogger.i(TAG, "Exported start list JSON ${file.name}")
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
-                _events.emit(StartListEvent.Message("Export failed: ${error.message}"))
+                _events.emit(StartListEvent.Message("Could not share the start list. Please try again."))
                 AppLogger.e(TAG, "JSON export failed", error)
             }
         }
@@ -345,13 +347,16 @@ class StartListViewModel(
                 )
                 _events.emit(
                     StartListEvent.Message(
-                        "Imported ${draftItems.size} athletes. Save to keep this start list.",
+                        "Imported ${draftItems.size} ${if (draftItems.size == 1) "athlete" else "athletes"}. Save to keep this start list.",
                     ),
                 )
                 AppLogger.i(TAG, "Imported ${draftItems.size} athletes from JSON")
+            } catch (error: CancellationException) {
+                _uiState.update { it.copy(isLoading = false) }
+                throw error
             } catch (error: Exception) {
                 _uiState.update { it.copy(isLoading = false) }
-                _events.emit(StartListEvent.Message("Import failed: ${error.message ?: "invalid file"}"))
+                _events.emit(StartListEvent.Message("Could not import the start list. Check the file and try again."))
                 AppLogger.e(TAG, "JSON import failed", error)
             }
         }
@@ -409,7 +414,7 @@ class StartListViewModel(
     fun exportStartListToPDF(context: Context) = viewModelScope.launch {
         val draft = uiState.value.draft
         if (draft.isEmpty()) {
-            Toast.makeText(context, "No athletes to export", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Add athletes before sharing the start list.", Toast.LENGTH_SHORT).show()
             return@launch
         }
 
@@ -455,7 +460,7 @@ class StartListViewModel(
                 val colGender = 420f
                 val colCategory = 480f
 
-                canvas.drawText("No", colOrder, yPos.toFloat(), paint)
+                canvas.drawText("Start", colOrder, yPos.toFloat(), paint)
                 canvas.drawText("Name", colName, yPos.toFloat(), paint)
                 canvas.drawText("Distance", colDistance, yPos.toFloat(), paint)
                 canvas.drawText("Age", colAge, yPos.toFloat(), paint)
@@ -482,9 +487,16 @@ class StartListViewModel(
 
                     canvas.drawText(item.startOrder.toString(), colOrder, yPos.toFloat(), paint)
                     canvas.drawText(athlete.name, colName, yPos.toFloat(), paint)
-                    canvas.drawText("${item.distanceMeters.toInt()}m", colDistance, yPos.toFloat(), paint)
-                    canvas.drawText("${athlete.age}", colAge, yPos.toFloat(), paint)
-                    canvas.drawText(athlete.gender, colGender, yPos.toFloat(), paint)
+                    canvas.drawText(if (item.distanceMeters > 0) "${item.distanceMeters.toInt()} m" else "-", colDistance, yPos.toFloat(), paint)
+                    canvas.drawText(if (athlete.age > 0) "${athlete.age}" else "-", colAge, yPos.toFloat(), paint)
+                    canvas.drawText(
+                        when (athlete.gender) {
+                            "M" -> "Male"
+                            "F" -> "Female"
+                            else -> "-"
+                        },
+                        colGender, yPos.toFloat(), paint,
+                    )
                     canvas.drawText(categoryName, colCategory, yPos.toFloat(), paint)
 
                     yPos += lineHeight
@@ -504,9 +516,12 @@ class StartListViewModel(
 
                 _events.emit(StartListEvent.ShareFile(file))
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                AppLogger.e(TAG, "PDF export failed", e)
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(context, "Export failed: ${e.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "Could not prepare the start list PDF. Please try again.", Toast.LENGTH_LONG).show()
                 }
             }
         }

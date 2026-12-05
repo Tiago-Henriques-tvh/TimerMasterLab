@@ -14,12 +14,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,12 +33,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceActionButton
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceStatus
 import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusColor
+import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusContentColor
+import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStartColor
 import com.tiagohenriques.project.timermasterlab.ui.components.pressScale
+import com.tiagohenriques.project.timermasterlab.ui.components.rememberFinishLineScrollState
+import com.tiagohenriques.project.timermasterlab.ui.components.rememberStartQueueScrollState
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalWindowSize
 import com.tiagohenriques.project.timermasterlab.ui.responsive.WindowSize
@@ -42,6 +53,7 @@ import com.tiagohenriques.project.timermasterlab.ui.utils.Utils.Companion.format
 private data class GroupRaceRow(
     val item: DraftGroupRaceItem,
     val isGroupLeader: Boolean,
+    val canCancelGroup: Boolean,
 )
 
 @Composable
@@ -52,11 +64,20 @@ fun GroupRaceBoard(
     onStart: (Int) -> Unit,
     onStop: (DraftGroupRaceItem) -> Unit,
     modifier: Modifier = Modifier,
+    onCancelStart: (Int) -> Unit = {},
+    raceEndedEarly: Boolean = false,
 ) {
     val metrics = LocalUiMetrics.current
     val grouped = draft.sortedBy { it.startOrder }.groupBy { it.startOrder }
     val waiting = grouped.filterValues { athletes -> athletes.none { it.result?.startedAt != null } }
     val active = grouped.filterValues { athletes -> athletes.any { it.result?.startedAt != null } }
+    val started = draft.mapNotNull { item ->
+        item.result?.startedAt?.let { item.athlete.id to it }
+    }.toSet()
+    val finishScrollState = rememberFinishLineScrollState(started)
+    val queueScrollState = rememberStartQueueScrollState(
+        waiting.values.flatten().map { it.athlete.id }.toSet(),
+    )
 
     if (split) {
         Row(modifier = modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(metrics.gap)) {
@@ -65,8 +86,11 @@ fun GroupRaceBoard(
                 groups = waiting,
                 nowMillis = nowMillis,
                 isStartQueue = true,
+                listState = queueScrollState,
                 onStart = onStart,
                 onStop = onStop,
+                onCancelStart = onCancelStart,
+                raceEndedEarly = raceEndedEarly,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             GroupRacePane(
@@ -74,8 +98,11 @@ fun GroupRaceBoard(
                 groups = active,
                 nowMillis = nowMillis,
                 isStartQueue = false,
+                listState = finishScrollState,
                 onStart = onStart,
                 onStop = onStop,
+                onCancelStart = onCancelStart,
+                raceEndedEarly = raceEndedEarly,
                 modifier = Modifier.weight(1.1f).fillMaxHeight(),
             )
         }
@@ -87,8 +114,11 @@ fun GroupRaceBoard(
                 groups = waiting,
                 nowMillis = nowMillis,
                 isStartQueue = true,
+                listState = queueScrollState,
                 onStart = onStart,
                 onStop = onStop,
+                onCancelStart = onCancelStart,
+                raceEndedEarly = raceEndedEarly,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
             GroupRacePane(
@@ -96,8 +126,11 @@ fun GroupRaceBoard(
                 groups = active,
                 nowMillis = nowMillis,
                 isStartQueue = false,
+                listState = finishScrollState,
                 onStart = onStart,
                 onStop = onStop,
+                onCancelStart = onCancelStart,
+                raceEndedEarly = raceEndedEarly,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
         }
@@ -112,14 +145,23 @@ private fun GroupRacePane(
     isStartQueue: Boolean,
     onStart: (Int) -> Unit,
     onStop: (DraftGroupRaceItem) -> Unit,
+    onCancelStart: (Int) -> Unit,
+    raceEndedEarly: Boolean,
     modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val metrics = LocalUiMetrics.current
     val compact = LocalWindowSize.current.widthClass == WindowSize.WidthClass.Compact
     val gap = if (compact) 1.dp else 4.dp
     val athletes = groups.toSortedMap().flatMap { (_, groupAthletes) ->
         groupAthletes.mapIndexed { index, athlete ->
-            GroupRaceRow(item = athlete, isGroupLeader = index == 0)
+            GroupRaceRow(
+                item = athlete,
+                isGroupLeader = index == 0,
+                canCancelGroup = !isStartQueue && index == 0 && groupAthletes.all {
+                    it.result?.startedAt != null && (it.result.duration ?: 0L) <= 0L
+                },
+            )
         }
     }
     val paneStatus = when {
@@ -151,7 +193,9 @@ private fun GroupRacePane(
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .testTag(if (isStartQueue) "start-queue-list" else "finish-line-list"),
+            state = listState,
             verticalArrangement = Arrangement.spacedBy(gap),
         ) {
             if (athletes.isEmpty()) {
@@ -170,6 +214,8 @@ private fun GroupRacePane(
                     isStartQueue = isStartQueue,
                     onStart = { onStart(row.item.startOrder) },
                     onStop = { onStop(row.item) },
+                    onCancelStart = { onCancelStart(row.item.startOrder) },
+                    raceEndedEarly = raceEndedEarly,
                 )
             }
         }
@@ -183,6 +229,8 @@ private fun GroupRaceAthleteRow(
     isStartQueue: Boolean,
     onStart: () -> Unit,
     onStop: () -> Unit,
+    onCancelStart: () -> Unit,
+    raceEndedEarly: Boolean,
 ) {
     val metrics = LocalUiMetrics.current
     val item = row.item
@@ -196,7 +244,8 @@ private fun GroupRaceAthleteRow(
         else -> LiveRaceStatus.Queued
     }
     val detail = when {
-        isStartQueue -> "Group ${item.startOrder} · ${item.distance.toInt()} m"
+        isStartQueue -> "Group ${item.startOrder}" +
+            if (item.distance > 0) " · ${item.distance.toInt()} m" else ""
         running -> "Group ${item.startOrder} · ${formatLiveDuration(nowMillis - (startedAt ?: nowMillis))}"
         finished -> "Group ${item.startOrder} · ${formatLiveDuration(duration)}"
         else -> "Group ${item.startOrder} · Waiting"
@@ -228,11 +277,7 @@ private fun GroupRaceAthleteRow(
             GroupBadge(
                 item.startOrder,
                 liveRaceStatusColor(status),
-                contentColor = if (status == LiveRaceStatus.Queued) {
-                    MaterialTheme.colorScheme.onTertiary
-                } else {
-                    Color.White
-                },
+                contentColor = liveRaceStatusContentColor(status),
             )
             Column(
                 modifier = Modifier
@@ -253,6 +298,16 @@ private fun GroupRaceAthleteRow(
                 )
             }
 
+            if (row.canCancelGroup) {
+                IconButton(onClick = onCancelStart, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Cancel start for group ${item.startOrder}",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
             Box(
                 modifier = Modifier.width(120.dp),
                 contentAlignment = Alignment.CenterEnd,
@@ -260,20 +315,19 @@ private fun GroupRaceAthleteRow(
                 when {
                     isStartQueue && row.isGroupLeader -> LiveRaceActionButton(
                         label = "Start group",
-                        containerColor = MaterialTheme.colorScheme.primary,
+                        containerColor = liveRaceStartColor,
                         onClick = onStart,
                         modifier = Modifier.fillMaxWidth(),
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
                     )
-                    isStartQueue -> StatusSlot(text = "Together")
+                    isStartQueue -> StatusSlot(text = "Group start")
                     running -> LiveRaceActionButton(
                         label = "Stop",
                         containerColor = Color(0xFFB63F3A),
                         onClick = onStop,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    finished -> StatusSlot(text = "Done", isFinished = true)
-                    else -> StatusSlot(text = "Waiting")
+                    finished -> StatusSlot(text = if (raceEndedEarly) "Recorded" else "Finished", isFinished = true)
+                    else -> StatusSlot(text = "Not started")
                 }
             }
         }
@@ -309,7 +363,7 @@ private fun StatusSlot(text: String, isFinished: Boolean = false) {
 private fun GroupBadge(groupOrder: Int, accent: Color, contentColor: Color) {
     Box(
         modifier = Modifier
-            .size(32.dp)
+            .size(30.dp)
             .background(accent, CircleShape),
         contentAlignment = Alignment.Center,
     ) {

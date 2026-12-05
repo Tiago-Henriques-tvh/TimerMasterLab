@@ -112,7 +112,7 @@ fun AthleteResultRow(
 @Composable
 fun FinishedIcon(
     modifier: Modifier = Modifier,
-    tint: Color = Color(0xFFA66F00),
+    tint: Color = MaterialTheme.colorScheme.secondary,
 ) {
     Icon(
         imageVector = Icons.Default.CheckCircle,

@@ -234,21 +234,21 @@ private fun TrackClock(align: TextAlign) {
 private fun OpeningLine(align: TextAlign) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-            text = "Hold the start.",
+            text = "Ready to time a race?",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Normal,
             textAlign = align,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Text(
-            text = "Trust the finish.",
+            text = "Choose a race type.",
             style = MaterialTheme.typography.headlineMedium,
             textAlign = align,
             color = MaterialTheme.colorScheme.secondary,
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "A fair clock for every athlete.",
+            text = "Create a start list, time athletes, and share results.",
             style = MaterialTheme.typography.bodyLarge,
             textAlign = align,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -268,20 +268,20 @@ private fun RaceActions(
     ) {
         HomeAction(
             title = stringResource(TimerMasterLabAppScreens.TimeTrial.title),
-            detail = "Athletes leave one at a time.",
+            detail = "Start and time athletes individually.",
             icon = Icons.Default.Timer,
             accent = MaterialTheme.colorScheme.secondary,
-            container = MaterialTheme.colorScheme.secondaryContainer,
-            onContainer = MaterialTheme.colorScheme.onSecondaryContainer,
+            container = MaterialTheme.colorScheme.secondary,
+            onContainer = MaterialTheme.colorScheme.onSecondary,
             onClick = onTimeTrial,
         )
         HomeAction(
             title = stringResource(TimerMasterLabAppScreens.GroupRace.title),
-            detail = "A group leaves together.",
+            detail = "Start groups together and time each athlete.",
             icon = Icons.Default.Groups,
             accent = MaterialTheme.colorScheme.tertiary,
-            container = MaterialTheme.colorScheme.tertiaryContainer,
-            onContainer = MaterialTheme.colorScheme.onTertiaryContainer,
+            container = MaterialTheme.colorScheme.tertiary,
+            onContainer = MaterialTheme.colorScheme.onTertiary,
             onClick = onGroupRace,
         )
     }

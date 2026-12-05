@@ -26,6 +26,9 @@ data class GroupRaceUiState(
     val abortRequested: Boolean = false,
     val isSaving: Boolean = false,
     val saveError: Boolean = false,
+    val clockStarted: Boolean = false,
+    val resettingStart: Boolean = false,
+    val resetStartError: Boolean = false,
 )
 
 data class DraftGroupRaceItem(
@@ -41,6 +44,7 @@ class BeginGroupRaceViewModel(
     private val sessionRepo: SessionRepository,
     private val athletesRepo: AthletesRepository,
     private val startListRepo: StartListEntryRepository,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(GroupRaceUiState())
     val uiState: StateFlow<GroupRaceUiState> = _uiState.asStateFlow()
@@ -48,7 +52,7 @@ class BeginGroupRaceViewModel(
     private val _sessionTime = MutableStateFlow(0L)
     val sessionTime: StateFlow<Long> = _sessionTime.asStateFlow()
 
-    private val _nowMillis = MutableStateFlow(System.currentTimeMillis())
+    private val _nowMillis = MutableStateFlow(clock())
     val nowMillis: StateFlow<Long> = _nowMillis.asStateFlow()
 
     private var globalTimerJob: Job? = null
@@ -78,23 +82,24 @@ class BeginGroupRaceViewModel(
     }
 
     fun startAthletes(group: Int) {
-        if (_uiState.value.abortRequested || _uiState.value.hasEnded) return
-        val now = System.currentTimeMillis()
+        if (_uiState.value.abortRequested || _uiState.value.hasEnded || _uiState.value.resettingStart) return
+        val now = clock()
+        val groupItems = _uiState.value.draft.filter { it.startOrder == group }
+        if (groupItems.isEmpty() || groupItems.any { it.result?.startedAt != null }) return
 
         if (globalTimerJob == null) {
             sessionStartTime = now
+            _nowMillis.value = now
+            _uiState.update { it.copy(clockStarted = true) }
             globalTimerJob = viewModelScope.launch {
                 while (true) {
                     delay(100L)
-                    val tick = System.currentTimeMillis()
+                    val tick = clock()
                     _nowMillis.value = tick
                     _sessionTime.value = tick - sessionStartTime
                 }
             }
         }
-
-        val currentDraft = _uiState.value.draft
-        val groupItems = currentDraft.filter { it.startOrder == group }
 
         groupItems.forEach { item ->
 
@@ -133,13 +138,13 @@ class BeginGroupRaceViewModel(
     }
 
     fun stopAthlete(item: DraftGroupRaceItem) {
-        if (_uiState.value.abortRequested || _uiState.value.hasEnded) return
+        if (_uiState.value.abortRequested || _uiState.value.hasEnded || _uiState.value.resettingStart) return
         val current = _uiState.value.draft.firstOrNull { it.athlete.id == item.athlete.id } ?: return
         val result = current.result ?: return
         val startedAt = result.startedAt ?: return
         if (result.duration != null && result.duration > 0L) return
 
-        val now = System.currentTimeMillis()
+        val now = clock()
         val duration = (now - startedAt).coerceAtLeast(1L)
 
         queueWrite {
@@ -168,6 +173,38 @@ class BeginGroupRaceViewModel(
         }
     }
 
+    fun cancelGroupStart(group: Int) {
+        val state = _uiState.value
+        if (state.abortRequested || state.hasEnded || state.resettingStart) return
+        val items = state.draft.filter { it.startOrder == group }
+        if (items.isEmpty() || items.any {
+                it.result?.startedAt == null || (it.result.duration ?: 0L) > 0L
+            }
+        ) return
+        val results = items.mapNotNull { it.result }
+        _uiState.update { it.copy(resettingStart = true, resetStartError = false) }
+        val previous = lastWrite
+        lastWrite = viewModelScope.launch {
+            try {
+                previous?.join()
+                sessionResultRepo.resetStartedGroup(results)
+                _uiState.update { latest ->
+                    latest.copy(
+                        draft = latest.draft.map {
+                            if (it.startOrder == group) it.copy(result = null) else it
+                        },
+                        resettingStart = false,
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLogger.e("BeginGroupRace", "Failed to cancel group start", e)
+                _uiState.update { it.copy(resettingStart = false, resetStartError = true) }
+            }
+        }
+    }
+
     private fun queueWrite(write: suspend () -> Unit) {
         val previous = lastWrite
         lastWrite = viewModelScope.launch {
@@ -178,8 +215,8 @@ class BeginGroupRaceViewModel(
 
     fun abortTrial() {
         val state = _uiState.value
-        if (state.hasEnded || state.isSaving || state.draft.isEmpty()) return
-        val now = System.currentTimeMillis()
+        if (state.hasEnded || state.isSaving || state.resettingStart || state.draft.isEmpty()) return
+        val now = clock()
         globalTimerJob?.cancel()
         globalTimerJob = null
         if (!state.abortRequested && sessionStartTime != 0L) _sessionTime.value = now - sessionStartTime

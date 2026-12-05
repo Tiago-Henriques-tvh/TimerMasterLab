@@ -60,7 +60,7 @@ val groupRaceScreensList = listOf(
         route = TimerMasterLabAppScreens.BeginGroupRace.name,
     ),
     GroupRaceScreen(
-        title = "Sessions Results",
+        title = "Session Results",
         icon = Icons.Default.Analytics,
         route = TimerMasterLabAppScreens.SessionResults.name,
     ),
@@ -132,6 +132,7 @@ fun GroupRace(navController: NavHostController) {
                         title = screen.title,
                         icon = screen.icon,
                         onClick = { navController.navigate(screen.route) },
+                        accentIndex = index,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(itemHeight)

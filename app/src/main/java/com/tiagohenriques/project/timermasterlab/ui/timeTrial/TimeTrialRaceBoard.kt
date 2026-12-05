@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,13 +35,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceActionButton
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceStatus
 import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusColor
+import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusContentColor
 import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusLabel
+import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStartColor
 import com.tiagohenriques.project.timermasterlab.ui.components.pressScale
+import com.tiagohenriques.project.timermasterlab.ui.components.rememberFinishLineScrollState
+import com.tiagohenriques.project.timermasterlab.ui.components.rememberStartQueueScrollState
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
 import com.tiagohenriques.project.timermasterlab.ui.subScreens.DraftTimeTrialItem
 import com.tiagohenriques.project.timermasterlab.ui.utils.Utils.Companion.formatLiveDuration
@@ -61,9 +68,16 @@ fun TimeTrialRaceBoard(
     onStop: (DraftTimeTrialItem) -> Unit,
     onIgnore: (DraftTimeTrialItem) -> Unit,
     modifier: Modifier = Modifier,
+    onCancelStart: (DraftTimeTrialItem) -> Unit = {},
+    raceEndedEarly: Boolean = false,
 ) {
     val gap = LocalUiMetrics.current.gap
     val finishLine = orderFinishLine(running, finished)
+    val started = finishLine.mapNotNull { item ->
+        item.result?.startedAt?.let { item.athlete.id to it }
+    }.toSet()
+    val finishScrollState = rememberFinishLineScrollState(started)
+    val queueScrollState = rememberStartQueueScrollState(queued.map { it.athlete.id }.toSet())
 
     if (split) {
         Row(modifier = modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -71,27 +85,35 @@ fun TimeTrialRaceBoard(
                 queued = queued,
                 onStart = onStart,
                 onIgnore = onIgnore,
+                listState = queueScrollState,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             FinishPane(
                 athletes = finishLine,
                 nowMillis = nowMillis,
                 onStop = onStop,
+                onCancelStart = onCancelStart,
+                listState = finishScrollState,
+                raceEndedEarly = raceEndedEarly,
                 modifier = Modifier.weight(1.1f).fillMaxHeight(),
             )
         }
     } else {
-        Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             QueuePane(
                 queued = queued,
                 onStart = onStart,
                 onIgnore = onIgnore,
+                listState = queueScrollState,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
             FinishPane(
                 athletes = finishLine,
                 nowMillis = nowMillis,
                 onStop = onStop,
+                onCancelStart = onCancelStart,
+                listState = finishScrollState,
+                raceEndedEarly = raceEndedEarly,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
         }
@@ -103,6 +125,7 @@ private fun QueuePane(
     queued: List<DraftTimeTrialItem>,
     onStart: (DraftTimeTrialItem) -> Unit,
     onIgnore: (DraftTimeTrialItem) -> Unit,
+    listState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
     RacePane(
@@ -111,16 +134,19 @@ private fun QueuePane(
         status = LiveRaceStatus.Queued,
         emptyText = "No athletes waiting",
         modifier = modifier,
+        listState = listState,
     ) {
         items(queued, key = { "q-${it.athlete.id}" }) { item ->
             val isNext = item.athlete.id == queued.firstOrNull()?.athlete?.id
             AthleteRaceRow(
                 item = item,
-                detail = "${if (isNext) "Next" else "Queued"} · ${item.distance.toInt()} m",
+                detail = (if (isNext) "Next to start" else "Waiting to start") +
+                    if (item.distance > 0) " · ${item.distance.toInt()} m" else "",
                 status = LiveRaceStatus.Queued,
                 onStart = { onStart(item) },
                 onStop = {},
                 onIgnore = { onIgnore(item) },
+                onCancelStart = {},
             )
         }
     }
@@ -131,6 +157,9 @@ private fun FinishPane(
     athletes: List<DraftTimeTrialItem>,
     nowMillis: Long,
     onStop: (DraftTimeTrialItem) -> Unit,
+    onCancelStart: (DraftTimeTrialItem) -> Unit,
+    listState: LazyListState,
+    raceEndedEarly: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val runningIds = athletes
@@ -145,6 +174,7 @@ private fun FinishPane(
         status = status,
         emptyText = "No athletes on course",
         modifier = modifier,
+        listState = listState,
     ) {
         items(
             athletes,
@@ -166,12 +196,14 @@ private fun FinishPane(
                 detail = if (isRunning) {
                     "${liveRaceStatusLabel(LiveRaceStatus.OnCourse)} · $clock"
                 } else {
-                    "${liveRaceStatusLabel(LiveRaceStatus.Finished)} · $clock"
+                    "${if (raceEndedEarly) "Time recorded" else liveRaceStatusLabel(LiveRaceStatus.Finished)} · $clock"
                 },
                 status = if (isRunning) LiveRaceStatus.OnCourse else LiveRaceStatus.Finished,
                 onStart = {},
                 onStop = { onStop(item) },
                 onIgnore = {},
+                onCancelStart = { onCancelStart(item) },
+                finishedLabel = if (raceEndedEarly) "Recorded" else "Finished",
             )
         }
     }
@@ -184,10 +216,11 @@ private fun RacePane(
     status: LiveRaceStatus,
     emptyText: String,
     modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
     rows: LazyListScope.() -> Unit,
 ) {
     val metrics = LocalUiMetrics.current
-    val paneGap = 10.dp
+    val paneGap = 8.dp
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(paneGap)) {
         Row(
             modifier = Modifier
@@ -210,7 +243,9 @@ private fun RacePane(
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .testTag(if (title == "Finish line") "finish-line-list" else "start-queue-list"),
+            state = listState,
             verticalArrangement = Arrangement.spacedBy(paneGap),
         ) {
             if (count == 0) {
@@ -235,6 +270,8 @@ private fun AthleteRaceRow(
     onStart: () -> Unit,
     onStop: () -> Unit,
     onIgnore: () -> Unit,
+    onCancelStart: () -> Unit,
+    finishedLabel: String = "Finished",
 ) {
     val metrics = LocalUiMetrics.current
     val interaction = remember { MutableInteractionSource() }
@@ -259,12 +296,12 @@ private fun AthleteRaceRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 62.dp)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .heightIn(min = 54.dp)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OrderBadge(item.startOrder, liveRaceStatusColor(status))
-            Spacer(Modifier.width(12.dp))
+            OrderBadge(item.startOrder, liveRaceStatusColor(status), liveRaceStatusContentColor(status))
+            Spacer(Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.athlete.name,
@@ -280,14 +317,14 @@ private fun AthleteRaceRow(
                 )
             }
 
-            if (isQueued) {
+            if (isQueued || isRunning) {
                 IconButton(
-                    onClick = onIgnore,
+                    onClick = if (isQueued) onIgnore else onCancelStart,
                     modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Ignore ${item.athlete.name}",
+                        contentDescription = if (isQueued) "Exclude ${item.athlete.name} from this race" else "Cancel start for ${item.athlete.name}",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -300,7 +337,7 @@ private fun AthleteRaceRow(
                 when {
                     isQueued -> LiveRaceActionButton(
                         label = "Start",
-                        containerColor = Color(0xFF2E7D32),
+                        containerColor = liveRaceStartColor,
                         onClick = onStart,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -319,7 +356,7 @@ private fun AthleteRaceRow(
                         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text(text = "Done", style = metrics.label, maxLines = 1)
+                            Text(text = finishedLabel, style = metrics.label, maxLines = 1)
                         }
                     }
                 }
@@ -329,17 +366,17 @@ private fun AthleteRaceRow(
 }
 
 @Composable
-private fun OrderBadge(order: Int, accent: Color) {
+private fun OrderBadge(order: Int, accent: Color, contentColor: Color) {
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(34.dp)
             .background(accent, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = order.toString(),
             style = LocalUiMetrics.current.label,
-            color = Color.White,
+            color = contentColor,
             maxLines = 1,
         )
     }

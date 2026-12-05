@@ -44,12 +44,11 @@ fun writeSharedStartListFile(
     return file
 }
 
-fun shareStartListFile(context: Context, file: File) {
+fun shareStartListFile(context: Context, file: File, subject: String = "Start list") {
     val authority = "${context.packageName}.fileprovider"
     val uri = FileProvider.getUriForFile(context, authority, file)
     val isPdf = file.name.endsWith(".pdf", ignoreCase = true)
     val mimeType = if (isPdf) "application/pdf" else "application/json"
-    val subject = if (isPdf) "Start list PDF" else "Start list"
     val send = Intent(Intent.ACTION_SEND).apply {
         type = mimeType
         putExtra(Intent.EXTRA_STREAM, uri)

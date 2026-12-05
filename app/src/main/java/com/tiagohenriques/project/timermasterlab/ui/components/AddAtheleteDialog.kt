@@ -65,9 +65,10 @@ fun AddAthleteDialog(
     var startOrder by remember { mutableStateOf(existingDraft?.startOrder?.toString() ?: "") }
 
     val isEditing = athlete != null
-    val titleText = if (isEditing) "Edit Athlete" else "Add Athlete"
+    val titleText = if (isEditing) "Edit athlete" else "Add athlete"
 
     val categoryEntry = Category.entries.firstOrNull { it.code == category } ?: Category.entries.first()
+    val hasValidAge = age.isBlank() || age.toIntOrNull() != null
     val hasValidDistance = distance.isBlank() || distance.toIntOrNull()?.let { it >= 0 } == true
     val hasValidStartOrder = startOrder.isBlank() || startOrder.toIntOrNull()?.let { it > 0 } == true
 
@@ -95,6 +96,7 @@ fun AddAthleteDialog(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Name") },
+                    supportingText = { Text("Required.") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Text,
@@ -109,6 +111,10 @@ fun AddAthleteDialog(
                         if (newValue.all { it.isDigit() }) age = newValue
                     },
                     label = { Text("Age (optional)") },
+                    supportingText = {
+                        Text(if (hasValidAge) "Leave blank if unknown." else "Enter a valid whole number.")
+                    },
+                    isError = !hasValidAge,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
@@ -122,11 +128,15 @@ fun AddAthleteDialog(
                     onExpandedChange = { genderExpanded = !genderExpanded },
                 ) {
                     OutlinedTextField(
-                        value = gender,
+                        value = when (gender) {
+                            "M" -> "Male"
+                            "F" -> "Female"
+                            else -> "Not specified"
+                        },
                         onValueChange = {},
                         readOnly = true,
                         singleLine = true,
-                        label = { Text("Gender") },
+                        label = { Text("Gender (optional)") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(genderExpanded) },
                         modifier = Modifier
                             .menuAnchor()
@@ -140,7 +150,13 @@ fun AddAthleteDialog(
                     ) {
                         genderOptions.forEach { option ->
                             DropdownMenuItem(
-                                text = { Text(option) },
+                                text = {
+                                    Text(when (option) {
+                                        "M" -> "Male"
+                                        "F" -> "Female"
+                                        else -> "Not specified"
+                                    })
+                                },
                                 onClick = {
                                     gender = option
                                     genderExpanded = false
@@ -159,7 +175,10 @@ fun AddAthleteDialog(
                     },
                     label = { Text("Distance (m)") },
                     singleLine = true,
-                    supportingText = { Text("Optional. Defaults to 0 m.") },
+                    supportingText = {
+                        Text(if (hasValidDistance) "Optional. Leave blank if unknown." else "Enter a whole number of metres.")
+                    },
+                    isError = !hasValidDistance,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
                         imeAction = if (isEditing || !isTimeTrial) ImeAction.Next else ImeAction.Done,
@@ -178,6 +197,7 @@ fun AddAthleteDialog(
                         readOnly = true,
                         singleLine = true,
                         label = { Text("Category") },
+                        supportingText = { Text("Defaults to Minor.") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(categoryExpanded) },
                         modifier = Modifier
                             .menuAnchor()
@@ -209,15 +229,20 @@ fun AddAthleteDialog(
                         },
                         label = {
                             Text(
-                                if (isTimeTrial) "Start order" else "Start group (optional)",
+                                if (isTimeTrial) "Start order (optional)" else "Start group (optional)",
                             )
                         },
                         singleLine = true,
-                        supportingText = if (!isTimeTrial) {
-                            { Text("Use the same number for athletes starting together.") }
-                        } else {
-                            null
+                        supportingText = {
+                            Text(
+                                when {
+                                    !hasValidStartOrder -> "Enter a whole number greater than zero."
+                                    isTimeTrial -> "Leave blank to add this athlete at the end."
+                                    else -> "Use the same number for athletes starting together. Leave blank to use the next athlete number."
+                                },
+                            )
                         },
+                        isError = !hasValidStartOrder,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Number,
                             imeAction = ImeAction.Done,
@@ -230,7 +255,7 @@ fun AddAthleteDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = name.isNotBlank() && hasValidDistance && hasValidStartOrder,
+                enabled = name.isNotBlank() && hasValidAge && hasValidDistance && hasValidStartOrder,
                 onClick = {
                     focusManager.clearFocus()
 
@@ -258,7 +283,7 @@ fun AddAthleteDialog(
                     contentColor = MaterialTheme.colorScheme.primary,
                 ),
             ) {
-                Text(if (isEditing) "Update" else "Add")
+                Text(if (isEditing) "Update athlete" else "Add athlete")
             }
         },
         dismissButton = {

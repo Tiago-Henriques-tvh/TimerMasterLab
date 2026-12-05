@@ -26,6 +26,9 @@ data class TimeTrialUiState(
     val abortRequested: Boolean = false,
     val isSaving: Boolean = false,
     val saveError: Boolean = false,
+    val clockStarted: Boolean = false,
+    val resettingStart: Boolean = false,
+    val resetStartError: Boolean = false,
 )
 
 data class DraftTimeTrialItem(
@@ -51,6 +54,7 @@ class BeginTimeTrialViewModel(
     private val trialSessionRepo: SessionRepository,
     private val athletesRepo: AthletesRepository,
     private val startListRepo: StartListEntryRepository,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(TimeTrialUiState())
     val uiState: StateFlow<TimeTrialUiState> = _uiState.asStateFlow()
@@ -58,7 +62,7 @@ class BeginTimeTrialViewModel(
     private val _sessionTime = MutableStateFlow(0L)
     val sessionTime: StateFlow<Long> = _sessionTime.asStateFlow()
 
-    private val _nowMillis = MutableStateFlow(System.currentTimeMillis())
+    private val _nowMillis = MutableStateFlow(clock())
     val nowMillis: StateFlow<Long> = _nowMillis.asStateFlow()
 
     private var globalTimerJob: Job? = null
@@ -90,11 +94,11 @@ class BeginTimeTrialViewModel(
     }
 
     fun startAthlete(item: DraftTimeTrialItem) {
-        if (_uiState.value.abortRequested || _uiState.value.hasEnded) return
+        if (_uiState.value.abortRequested || _uiState.value.hasEnded || _uiState.value.resettingStart) return
         val current = _uiState.value.draft.firstOrNull { it.athlete.id == item.athlete.id } ?: return
         if (current.isIgnored || current.result?.startedAt != null) return
 
-        val now = System.currentTimeMillis()
+        val now = clock()
         ensureClock(now)
         val updatedResult = SessionResult(
             sessionId = current.sessionId,
@@ -121,7 +125,7 @@ class BeginTimeTrialViewModel(
     }
 
     fun ignoreAthlete(item: DraftTimeTrialItem) {
-        if (_uiState.value.abortRequested || _uiState.value.hasEnded) return
+        if (_uiState.value.abortRequested || _uiState.value.hasEnded || _uiState.value.resettingStart) return
         val current = _uiState.value.draft.firstOrNull { it.athlete.id == item.athlete.id } ?: return
         if (current.result?.startedAt != null) return
 
@@ -141,13 +145,13 @@ class BeginTimeTrialViewModel(
     }
 
     fun stopAthlete(item: DraftTimeTrialItem) {
-        if (_uiState.value.abortRequested || _uiState.value.hasEnded) return
+        if (_uiState.value.abortRequested || _uiState.value.hasEnded || _uiState.value.resettingStart) return
         val current = _uiState.value.draft.firstOrNull { it.athlete.id == item.athlete.id } ?: return
         val result = current.result ?: return
         val startedAt = result.startedAt ?: return
         if (result.duration != null && result.duration > 0L) return
 
-        val now = System.currentTimeMillis()
+        val now = clock()
         val duration = (now - startedAt).coerceAtLeast(1L)
         val stopped = result.copy(duration = duration)
         _uiState.update { state ->
@@ -168,6 +172,37 @@ class BeginTimeTrialViewModel(
         }
     }
 
+    fun cancelAthleteStart(item: DraftTimeTrialItem) {
+        val state = _uiState.value
+        if (state.abortRequested || state.hasEnded || state.resettingStart) return
+        val current = state.draft.firstOrNull { it.athlete.id == item.athlete.id } ?: return
+        val result = current.result ?: return
+        if (result.startedAt == null || (result.duration ?: 0L) > 0L) return
+        _uiState.update { it.copy(resettingStart = true, resetStartError = false) }
+        val previous = lastWrite
+        lastWrite = viewModelScope.launch {
+            try {
+                previous?.join()
+                sessionResultRepo.update(result.copy(startedAt = null, duration = null))
+                _uiState.update { latest ->
+                    latest.copy(
+                        draft = latest.draft.map {
+                            if (it.athlete.id == current.athlete.id) {
+                                it.copy(result = null, actualStartOrder = null)
+                            } else it
+                        },
+                        resettingStart = false,
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "Failed to cancel athlete start", e)
+                _uiState.update { it.copy(resettingStart = false, resetStartError = true) }
+            }
+        }
+    }
+
     private fun queueWrite(write: suspend () -> Unit) {
         val previous = lastWrite
         lastWrite = viewModelScope.launch {
@@ -180,10 +215,11 @@ class BeginTimeTrialViewModel(
         _nowMillis.value = now
         if (globalTimerJob != null) return
         sessionStartTime = now
+        _uiState.update { it.copy(clockStarted = true) }
         globalTimerJob = viewModelScope.launch {
             while (true) {
                 delay(100L)
-                val tick = System.currentTimeMillis()
+                val tick = clock()
                 _nowMillis.value = tick
                 _sessionTime.value = tick - sessionStartTime
             }
@@ -192,8 +228,8 @@ class BeginTimeTrialViewModel(
 
     fun abortTrial() {
         val state = _uiState.value
-        if (state.hasEnded || state.isSaving || state.draft.isEmpty()) return
-        val now = System.currentTimeMillis()
+        if (state.hasEnded || state.isSaving || state.resettingStart || state.draft.isEmpty()) return
+        val now = clock()
         globalTimerJob?.cancel()
         globalTimerJob = null
         if (!state.abortRequested && sessionStartTime != 0L) _sessionTime.value = now - sessionStartTime

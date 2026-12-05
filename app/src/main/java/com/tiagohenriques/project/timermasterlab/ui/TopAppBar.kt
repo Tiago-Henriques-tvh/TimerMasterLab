@@ -49,8 +49,8 @@ fun TopAppBar(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_launcher_playstore_removebg),
-                    contentDescription = "App Logo",
-                    tint = MaterialTheme.colorScheme.secondaryContainer,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier
                         .size(metrics.logo)
                         .padding(4.dp),
@@ -64,7 +64,7 @@ fun TopAppBar(
                     )
                     Text(
                         text = stringResource(id = currentScreenTitle),
-                        style = metrics.body.copy(color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.76f)),
+                        style = metrics.body.copy(color = MaterialTheme.colorScheme.onPrimary),
                         maxLines = 1,
                     )
                 }

@@ -6,6 +6,17 @@ import java.time.format.DateTimeFormatter
 
 class Utils {
     companion object {
+        fun formatResultDuration(millis: Long?): String {
+            if (millis == null || millis <= 0L) return "--"
+            val totalSeconds = millis / 1000
+            return "%02d:%02d:%02d.%03d".format(
+                totalSeconds / 3600,
+                (totalSeconds % 3600) / 60,
+                totalSeconds % 60,
+                millis % 1000,
+            )
+        }
+
         fun formatDuration(millis: Long?): String {
             if (millis == null || millis <= 0L) return "--:--:--"
             val totalSeconds = millis / 1000
@@ -47,4 +58,3 @@ class Utils {
         }
     }
 }
-

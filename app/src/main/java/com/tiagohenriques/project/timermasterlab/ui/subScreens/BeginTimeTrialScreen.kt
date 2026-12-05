@@ -1,6 +1,5 @@
 package com.tiagohenriques.project.timermasterlab.ui.subScreens
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +30,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.tiagohenriques.project.timermasterlab.di.AppViewModelProvider
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceActionButton
+import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceLifecycle
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalWindowSize
 import com.tiagohenriques.project.timermasterlab.ui.responsive.WindowSize
@@ -45,6 +45,7 @@ fun BeginTimeTrialScreen(navController: NavHostController) {
     val nowMillis by viewModel.nowMillis.collectAsState()
     var showAbortConfirm by rememberSaveable { mutableStateOf(false) }
     var athleteToIgnore by remember { mutableStateOf<DraftTimeTrialItem?>(null) }
+    var athleteToReset by remember { mutableStateOf<DraftTimeTrialItem?>(null) }
     val split = LocalWindowSize.current.widthClass != WindowSize.WidthClass.Compact
     val queued = uiState.draft.filter { it.result?.startedAt == null && !it.isIgnored }
     val running = uiState.draft.filter { item ->
@@ -56,7 +57,12 @@ fun BeginTimeTrialScreen(navController: NavHostController) {
         duration != null && duration > 0L
     }
 
-    BackHandler(enabled = uiState.abortRequested && !uiState.hasEnded) {}
+    LiveRaceLifecycle(
+        clockRunning = uiState.clockStarted && !uiState.hasEnded && !uiState.abortRequested,
+        hasEnded = uiState.hasEnded,
+        busy = uiState.abortRequested || uiState.resettingStart,
+        onLeaveBeforeStart = { navController.navigateUp() },
+    )
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { _ ->
         Column(
             modifier = Modifier
@@ -65,12 +71,12 @@ fun BeginTimeTrialScreen(navController: NavHostController) {
                     horizontal = LocalUiMetrics.current.screenPadding,
                     vertical = if (split) LocalUiMetrics.current.screenPadding else 0.dp,
                 ),
-            verticalArrangement = Arrangement.spacedBy(if (split) 12.dp else 2.dp),
+            verticalArrangement = Arrangement.spacedBy(if (split) 10.dp else 2.dp),
         ) {
             RaceClockHeader(
                 sessionTime = sessionTime,
                 hasEnded = uiState.hasEnded,
-                isSaving = uiState.isSaving,
+                isSaving = uiState.isSaving || uiState.resettingStart,
                 saveError = uiState.saveError,
                 canAbort = uiState.draft.isNotEmpty(),
                 onAbortOrDone = {
@@ -86,6 +92,9 @@ fun BeginTimeTrialScreen(navController: NavHostController) {
             if (uiState.saveError) {
                 Text("Could not save the session. Retry before leaving.", color = MaterialTheme.colorScheme.error)
             }
+            if (uiState.resetStartError) {
+                Text("Could not cancel the start. Try again.", color = MaterialTheme.colorScheme.error)
+            }
             TimeTrialRaceBoard(
                 queued = queued,
                 running = running,
@@ -95,6 +104,8 @@ fun BeginTimeTrialScreen(navController: NavHostController) {
                 onStart = viewModel::startAthlete,
                 onStop = viewModel::stopAthlete,
                 onIgnore = { item -> athleteToIgnore = item },
+                onCancelStart = { item -> athleteToReset = item },
+                raceEndedEarly = uiState.abortRequested,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -123,6 +134,23 @@ fun BeginTimeTrialScreen(navController: NavHostController) {
             onDismiss = { athleteToIgnore = null },
         )
     }
+
+    if (athleteToReset != null) {
+        AlertDialog(
+            onDismissRequest = { athleteToReset = null },
+            title = { Text("Cancel athlete start?") },
+            text = { Text("Return ${athleteToReset?.athlete?.name} to the waiting list? Their current running time will be discarded.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    athleteToReset?.let(viewModel::cancelAthleteStart)
+                    athleteToReset = null
+                }) { Text("Cancel start") }
+            },
+            dismissButton = {
+                TextButton(onClick = { athleteToReset = null }) { Text("Keep running") }
+            },
+        )
+    }
 }
 
 @Composable
@@ -137,7 +165,7 @@ private fun RaceClockHeader(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val metrics = LocalUiMetrics.current
         Icon(
@@ -157,7 +185,7 @@ private fun RaceClockHeader(
                 isSaving -> "Saving"
                 saveError -> "Retry save"
                 hasEnded -> "Done"
-                else -> "Abort"
+                else -> "End race"
             },
             containerColor = if (hasEnded) {
                 MaterialTheme.colorScheme.primary
@@ -182,16 +210,16 @@ private fun AbortSessionDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Abort session?") },
-        text = { Text("Running timers will stop and their current times will be saved. Athletes who did not start will be excluded. If no one started, the session will be discarded.") },
+        title = { Text("End the race early?") },
+        text = { Text("Running timers will stop now. Their current times will be saved and ranked as results, even though these athletes may not have finished. Athletes who did not start will be excluded. If no one started, the session will be discarded.") },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("Abort", color = MaterialTheme.colorScheme.error)
+                Text("End race", color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Keep racing")
             }
         },
     )
@@ -205,11 +233,11 @@ private fun IgnoreAthleteDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Ignore athlete?") },
-        text = { Text("Are you sure you want to ignore $athleteName? They did not appear to start and will be excluded from the session results.") },
+        title = { Text("Exclude athlete from this race?") },
+        text = { Text("Remove $athleteName from this race? They will not appear in the session results. Their saved start list entry will not be changed.") },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("Ignore", color = MaterialTheme.colorScheme.error)
+                Text("Exclude athlete", color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {

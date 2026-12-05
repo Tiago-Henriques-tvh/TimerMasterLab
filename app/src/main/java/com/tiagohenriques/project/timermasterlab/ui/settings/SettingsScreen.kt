@@ -240,7 +240,7 @@ private fun SettingIcon(icon: ImageVector) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.secondary,
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
         )
     }
 }

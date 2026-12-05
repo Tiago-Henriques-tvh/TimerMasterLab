@@ -14,6 +14,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.tiagohenriques.project.timermasterlab.data.models.Type
 import com.tiagohenriques.project.timermasterlab.ui.HomeScreen
+import com.tiagohenriques.project.timermasterlab.ui.components.ProvideCompactRaceMetrics
 import com.tiagohenriques.project.timermasterlab.ui.groupRace.GroupRace
 import com.tiagohenriques.project.timermasterlab.ui.settings.SettingsScreen
 import com.tiagohenriques.project.timermasterlab.ui.subScreens.BeginGroupRaceScreen
@@ -66,12 +67,16 @@ fun AppNavHost(
         }
         // Begin Time Trial
         composable(TimerMasterLabAppScreens.BeginTimeTrial.name) {
-            BeginTimeTrialScreen(navController = navController)
+            ProvideCompactRaceMetrics {
+                BeginTimeTrialScreen(navController = navController)
+            }
         }
         // Begin Group Race
         composable(TimerMasterLabAppScreens.BeginGroupRace.name)
         {
-            BeginGroupRaceScreen(navController = navController)
+            ProvideCompactRaceMetrics {
+                BeginGroupRaceScreen(navController = navController)
+            }
         }
         // Session Results
         composable(TimerMasterLabAppScreens.SessionResults.name) {

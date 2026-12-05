@@ -60,7 +60,7 @@ val timeTrialScreensList = listOf(
         route = TimerMasterLabAppScreens.BeginTimeTrial.name,
     ),
     TimeTrialScreen(
-        title = "Sessions Results",
+        title = "Session Results",
         icon = Icons.Default.Analytics,
         route = TimerMasterLabAppScreens.SessionResults.name,
     ),
@@ -132,6 +132,7 @@ fun TimeTrial(navController: NavHostController) {
                         title = screen.title,
                         icon = screen.icon,
                         onClick = { navController.navigate(screen.route) },
+                        accentIndex = index,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(itemHeight)

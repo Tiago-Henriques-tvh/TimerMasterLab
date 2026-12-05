@@ -14,8 +14,10 @@ import com.tiagohenriques.project.timermasterlab.data.models.SessionResult
 import com.tiagohenriques.project.timermasterlab.data.repositories.AthletesRepository
 import com.tiagohenriques.project.timermasterlab.data.repositories.SessionRepository
 import com.tiagohenriques.project.timermasterlab.data.repositories.SessionResultRepository
+import com.tiagohenriques.project.timermasterlab.logging.AppLogger
 import com.tiagohenriques.project.timermasterlab.ui.utils.Utils
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -186,7 +188,7 @@ class SessionResultViewModel(
             .map { row -> row.result to row.athlete }
 
         if (flatResults.isEmpty()) {
-            _events.tryEmit(UiEvent.Message("No results to export"))
+            _events.tryEmit(UiEvent.Message("There are no results to share."))
             return
         }
 
@@ -200,8 +202,11 @@ class SessionResultViewModel(
                     title = title,
                 )
                 _events.emit(UiEvent.ShareFile(file, title))
-            } catch (e: Throwable) {
-                _events.emit(UiEvent.Message("Error saving PDF: ${e.localizedMessage ?: "Unknown error"}"))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLogger.e("SessionResults", "Failed to prepare results PDF", e)
+                _events.emit(UiEvent.Message("Could not prepare the results PDF. Please try again."))
             } finally {
                 _isExporting.value = false
             }
@@ -247,8 +252,13 @@ class SessionResultViewModel(
 
         paint.textSize = 18f
         paint.isFakeBoldText = true
-        canvas.drawText("🏁 $title", marginLeft, yPos, paint)
+        canvas.drawText(title, marginLeft, yPos, paint)
         yPos += headerLineHeight
+
+        paint.textSize = 10f
+        paint.isFakeBoldText = false
+        canvas.drawText("Times may include races ended early and are ranked as results.", marginLeft, yPos, paint)
+        yPos += lineHeight
 
         paint.textSize = 12f
         paint.isFakeBoldText = true
@@ -272,7 +282,7 @@ class SessionResultViewModel(
                 if (isFinished) place += 1
                 val posText = if (isFinished) "$place." else "--"
                 val nameText = athlete?.name ?: "Athlete #${result.athleteId}"
-                val timeText = Utils.formatDuration(result.duration)
+                val timeText = Utils.formatResultDuration(result.duration)
 
                 paint.textSize = 12f
                 canvas.drawText(posText, posX, yPos, paint)
@@ -314,7 +324,7 @@ class SessionResultViewModel(
                     if (isFinished) place += 1
                     val posText = if (isFinished) "$place." else "--"
                     val nameText = athlete?.name ?: "Athlete #${result.athleteId}"
-                    val timeText = Utils.formatDuration(result.duration)
+                    val timeText = Utils.formatResultDuration(result.duration)
 
                     canvas.drawText(posText, posX, yPos, paint)
                     canvas.drawText(nameText, nameX, yPos, paint)

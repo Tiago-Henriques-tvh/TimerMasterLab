@@ -68,11 +68,13 @@ import androidx.navigation.NavHostController
 import com.tiagohenriques.project.timermasterlab.data.models.Category
 import com.tiagohenriques.project.timermasterlab.data.models.Type
 import com.tiagohenriques.project.timermasterlab.di.AppViewModelProvider
+import com.tiagohenriques.project.timermasterlab.logging.AppLogger
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
 import com.tiagohenriques.project.timermasterlab.ui.components.AddAthleteDialog
 import com.tiagohenriques.project.timermasterlab.ui.components.ReorderableLazyColumn
 import com.tiagohenriques.project.timermasterlab.ui.utils.shareStartListFile
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 private data class StartListToolbarActions(
     val onSave: () -> Unit,
@@ -152,11 +154,15 @@ fun StartListScreen(
                             viewModel.commitStartList()
                             isSaving = false
                             navController.navigateUp()
+                        } catch (error: CancellationException) {
+                            isSaving = false
+                            throw error
                         } catch (error: Exception) {
                             isSaving = false
+                            AppLogger.e("StartList", "Could not save start list", error)
                             Toast.makeText(
                                 context,
-                                "Could not save start list: ${error.message ?: "Please try again."}",
+                                "Could not save the start list. Please try again.",
                                 Toast.LENGTH_LONG,
                             ).show()
                         }
@@ -205,10 +211,10 @@ fun StartListScreen(
             if (showImportConfirm) {
                 AlertDialog(
                     onDismissRequest = { showImportConfirm = false },
-                    title = { Text(toolbarActions.importLabel) },
+                    title = { Text("Replace with ${toolbarActions.importLabel} start list?") },
                     text = {
                         Text(
-                            "This will remove all athletes in the current start list and replace them with the athletes from the other mode.\n\nDo you want to continue?"
+                            "This replaces the current list with the ${toolbarActions.importLabel} start list. Save the changes to keep the replacement."
                         )
                     },
                     confirmButton = {
@@ -340,9 +346,9 @@ private fun StartListContent(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Surface(
@@ -409,7 +415,7 @@ private fun StartListContent(
                         onDismissRequest = { isActionsMenuExpanded = false },
                     ) {
                         DropdownMenuItem(
-                            text = { Text("Import from ${toolbarActions.importLabel}") },
+                            text = { Text("Copy ${toolbarActions.importLabel} start list") },
                             leadingIcon = { Icon(Icons.Default.GetApp, contentDescription = null) },
                             onClick = {
                                 isActionsMenuExpanded = false
@@ -425,7 +431,7 @@ private fun StartListContent(
                             },
                         )
                         DropdownMenuItem(
-                            text = { Text("Export PDF") },
+                            text = { Text("Share start list as PDF") },
                             leadingIcon = { Icon(Icons.Default.PictureAsPdf, contentDescription = null) },
                             enabled = uiState.draft.isNotEmpty(),
                             onClick = {
@@ -434,7 +440,7 @@ private fun StartListContent(
                             },
                         )
                         DropdownMenuItem(
-                            text = { Text("Share JSON") },
+                            text = { Text("Share start list as JSON") },
                             leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
                             enabled = uiState.draft.isNotEmpty(),
                             onClick = {
@@ -690,7 +696,7 @@ private fun AthleteCard(
         }
     }
     val details = listOf(
-        "$distance m",
+        if (item.distanceMeters > 0) "$distance m" else "Distance not set",
         Category.fromCode(item.athlete.category),
     ) + demographics
 
@@ -720,7 +726,8 @@ private fun AthleteCard(
                 Text(
                     text = "${item.startOrder}. ${item.athlete.name}",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (isDragging) MaterialTheme.colorScheme.onSecondaryContainer
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
                 Spacer(Modifier.height(4.dp))
@@ -728,7 +735,8 @@ private fun AthleteCard(
                 Text(
                     text = details.joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    color = if (isDragging) MaterialTheme.colorScheme.onSecondaryContainer
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
@@ -740,7 +748,7 @@ private fun AthleteCard(
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     ),
                 ) {
-                    Icon(Icons.Default.Draw, contentDescription = "Edit athlete")
+                    Icon(Icons.Default.Draw, contentDescription = "Edit ${item.athlete.name}")
                 }
 
                 IconButton(
@@ -750,7 +758,7 @@ private fun AthleteCard(
                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
                     ),
                 ) {
-                    Icon(Icons.Default.Delete, contentDescription = "Remove athlete")
+                    Icon(Icons.Default.Delete, contentDescription = "Remove ${item.athlete.name} from start list")
                 }
             }
         }

@@ -35,9 +35,26 @@ fun ScreenCard(
     title: String,
     icon: ImageVector,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    accentIndex: Int = 0,
 ) {
     val metrics = LocalUiMetrics.current
+    val colors = MaterialTheme.colorScheme
+    val iconContainer = when (accentIndex % 3) {
+        1 -> colors.secondary
+        2 -> colors.tertiary
+        else -> colors.primary
+    }
+    val iconContent = when (accentIndex % 3) {
+        1 -> colors.onSecondary
+        2 -> colors.onTertiary
+        else -> colors.onPrimary
+    }
+    val arrowColor = when (accentIndex % 3) {
+        1 -> colors.secondary
+        2 -> colors.tertiary
+        else -> colors.primary
+    }
     val interaction = remember { MutableInteractionSource() }
     Card(
         onClick = onClick,
@@ -62,7 +79,7 @@ fun ScreenCard(
                 modifier = Modifier
                     .size(44.dp)
                     .background(
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                        color = iconContainer,
                         shape = CircleShape
                     ),
                 contentAlignment = Alignment.Center
@@ -70,7 +87,7 @@ fun ScreenCard(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    tint = iconContent,
                     modifier = Modifier.size(metrics.icon)
                 )
             }
@@ -91,7 +108,7 @@ fun ScreenCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary,
+                tint = arrowColor,
             )
         }
     }

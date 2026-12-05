@@ -14,6 +14,9 @@ interface SessionResultRepository {
     suspend fun delete(sessionResult: SessionResult)
     fun getSessionResultsBySessionId(sessionId: Long): Flow<List<SessionResult>>
     suspend fun saveAbortedSession(sessionId: Long, startedResults: List<SessionResult>)
+    suspend fun resetStartedGroup(results: List<SessionResult>) {
+        throw UnsupportedOperationException("Atomic group start reset is not supported")
+    }
 }
 
 internal class OfflineSessionResultRepository(
@@ -37,6 +40,14 @@ internal class OfflineSessionResultRepository(
 
     override fun getSessionResultsBySessionId(sessionId: Long): Flow<List<SessionResult>> =
         sessionResultDao.getSessionResultsBySessionId(sessionId)
+
+    override suspend fun resetStartedGroup(results: List<SessionResult>) {
+        withContext(Dispatchers.IO) {
+            database.withTransaction {
+                results.forEach { sessionResultDao.upsertSession(it.copy(startedAt = null, duration = null)) }
+            }
+        }
+    }
 
     override suspend fun saveAbortedSession(sessionId: Long, startedResults: List<SessionResult>) {
         withContext(Dispatchers.IO) {

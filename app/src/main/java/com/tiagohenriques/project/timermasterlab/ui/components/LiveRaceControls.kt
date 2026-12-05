@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
+import com.tiagohenriques.project.timermasterlab.ui.theme.primaryLight
 
 enum class LiveRaceStatus {
     Queued,
@@ -23,15 +25,25 @@ enum class LiveRaceStatus {
     Finished,
 }
 
+val liveRaceStartColor = primaryLight
+
+@Composable
 fun liveRaceStatusColor(status: LiveRaceStatus): Color = when (status) {
-    LiveRaceStatus.Queued -> Color(0xFF5DC1B9)
-    LiveRaceStatus.OnCourse -> Color(0xFFA66F00)
-    LiveRaceStatus.Finished -> Color(0xFF173B5E)
+    LiveRaceStatus.Queued -> MaterialTheme.colorScheme.tertiary
+    LiveRaceStatus.OnCourse -> MaterialTheme.colorScheme.secondary
+    LiveRaceStatus.Finished -> MaterialTheme.colorScheme.primary
+}
+
+@Composable
+fun liveRaceStatusContentColor(status: LiveRaceStatus): Color = when (status) {
+    LiveRaceStatus.Queued -> MaterialTheme.colorScheme.onTertiary
+    LiveRaceStatus.OnCourse -> MaterialTheme.colorScheme.onSecondary
+    LiveRaceStatus.Finished -> MaterialTheme.colorScheme.onPrimary
 }
 
 fun liveRaceStatusLabel(status: LiveRaceStatus): String = when (status) {
-    LiveRaceStatus.Queued -> "Queued"
-    LiveRaceStatus.OnCourse -> "On Course"
+    LiveRaceStatus.Queued -> "Waiting to start"
+    LiveRaceStatus.OnCourse -> "On course"
     LiveRaceStatus.Finished -> "Finished"
 }
 

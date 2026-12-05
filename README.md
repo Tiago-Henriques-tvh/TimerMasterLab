@@ -11,21 +11,25 @@ Prepare a start list, start and stop athletes as they race, and share the result
 - **Start lists:** add, edit, reorder, and remove athletes; set distances and start or group numbers.
 - **Reuse and share lists:** copy a start list from the other race mode, import or share it as JSON, or export it as a PDF.
 - **Results:** review sessions, rank recorded times, group results by age, gender, category, or distance, and share a PDF.
-- **Make it yours:** use dark mode and enable or disable diagnostic file logging in Settings.
+- **Make it yours:** switch between light and dark backgrounds with teal, slate, and golden-yellow accents, and enable or disable diagnostic file logging in Settings.
 
 ## Run a session
 
 1. Choose **Time Trial** or **Group Race** from the home screen.
 2. Open **Start List**, add your athletes and distances, then save the list. In a group race, athletes with the same group number start together.
 3. Select **Begin Time Trial** or **Begin Group Race**. Start athletes or groups from **Next to start**.
-4. Stop each athlete at the **Finish line**. In a time trial, athletes still on course stay at the top in their actual start order; finished athletes move below them. Use the ignore button for a time-trial athlete who does not start.
-5. When the session is complete, select **Done** and open **Sessions Results** to review or export the recorded times.
+4. Stop each athlete at the **Finish line**. The finish list returns to the top when an athlete or group starts. In a time trial, athletes still on course stay at the top in their actual start order; finished athletes move below them. Use the X beside a queued athlete to exclude them, or the X beside a running athlete to cancel a mistaken start and return them to the queue. In a group race, the X returns the entire group to the queue, provided nobody in the group has finished. The queue returns to the top when a start is cancelled.
+5. When the session is complete, select **Done** and open **Session Results** to review or share the recorded times.
+
+Results and their PDFs show times as hours:minutes:seconds.milliseconds, matching the precision used for ranking. The average includes all recorded distances; group by distance to compare athletes over the same course.
 
 You can import a JSON start list or copy the other mode's list from the start-list menu. Both replace the current list; save afterwards to keep the changes.
 
-### Aborting a session
+While the race clock is running, the live screen stays awake. Pressing Back moves the active race to the background; reopen the app to return to it. Elapsed times include time spent in the background. Android may still terminate the app under memory pressure or if it is force-stopped; restoring a live race after process termination is not supported.
 
-If you abort, all running timers stop at the same moment. Already stopped times are preserved, current times for started athletes are saved, and athletes who did not start are excluded. If no athlete started, the session is discarded. If saving fails, use **Retry save** before leaving the screen.
+### Ending a race early
+
+If you select **End race**, all running timers stop at the same moment. Already stopped times are preserved, current times for started athletes are saved, and athletes who did not start are excluded. If no athlete started, the session is discarded. If saving fails, use **Retry save** before leaving the screen.
 
 > **Important:** Times frozen by an abort are saved as ordinary results, not marked as verified finishes. They can appear in rankings and exported results.
 
