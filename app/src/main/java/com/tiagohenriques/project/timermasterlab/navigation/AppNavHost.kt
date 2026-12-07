@@ -71,10 +71,10 @@ fun AppNavHost(
             ProvideCompactRaceMetrics {
                 BeginTimeTrialScreen(navController = navController)
             }
-            composable(TimerMasterLabAppScreens.SharedTimeTrial.name) {
-                ProvideCompactRaceMetrics {
-                    SharedTimeTrialScreen(navController = navController)
-                }
+        }
+        composable(TimerMasterLabAppScreens.SharedTimeTrial.name) {
+            ProvideCompactRaceMetrics {
+                SharedTimeTrialScreen(navController = navController)
             }
         }
         // Begin Group Race

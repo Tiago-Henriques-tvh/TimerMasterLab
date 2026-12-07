@@ -157,27 +157,27 @@ fun TimeTrial(navController: NavHostController) {
                     )
                 }
 
-                if (showSharedChoice) {
-                    AlertDialog(
-                        onDismissRequest = { showSharedChoice = false },
-                        title = { Text("Share this time trial?") },
-                        text = { Text("Use a shared session to start and stop athletes from different phones.") },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                showSharedChoice = false
-                                navController.navigate(TimerMasterLabAppScreens.SharedTimeTrial.name)
-                            }) { Text("Shared session") }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = {
-                                showSharedChoice = false
-                                navController.navigate(TimerMasterLabAppScreens.BeginTimeTrial.name)
-                            }) { Text("This phone only") }
-                        },
-                    )
-                }
             }
         }
+    }
+    if (showSharedChoice) {
+        AlertDialog(
+            onDismissRequest = { showSharedChoice = false },
+            title = { Text("Share this time trial?") },
+            text = { Text("Use a shared session to start and stop athletes from different phones.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showSharedChoice = false
+                    navController.navigate(TimerMasterLabAppScreens.SharedTimeTrial.name)
+                }) { Text("Shared session") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showSharedChoice = false
+                    navController.navigate(TimerMasterLabAppScreens.BeginTimeTrial.name)
+                }) { Text("This phone only") }
+            },
+        )
     }
 }
 

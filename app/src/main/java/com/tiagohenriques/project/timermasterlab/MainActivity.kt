@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
                         currentRoute == TimerMasterLabAppScreens.Home.name
                     val isLiveRaceScreen = currentRoute in setOf(
                         TimerMasterLabAppScreens.BeginTimeTrial.name,
+                        TimerMasterLabAppScreens.SharedTimeTrial.name,
                         TimerMasterLabAppScreens.BeginGroupRace.name,
                     )
                     val isStartListScreen = backStackEntry?.destination?.route
