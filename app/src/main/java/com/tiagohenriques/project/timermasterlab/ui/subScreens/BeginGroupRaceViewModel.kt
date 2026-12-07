@@ -271,7 +271,7 @@ class BeginGroupRaceViewModel(
 
         val completedSessions = allSessions.filter { session ->
             val results = sessionResultRepo.getSessionResultsBySessionId(session.sessionId).first()
-            results.any { it.duration != null && it.duration > 0L }
+            session.sharedCode == null && results.any { it.duration != null && it.duration > 0L }
         }
 
         if (completedSessions.size <= maxSessions) return

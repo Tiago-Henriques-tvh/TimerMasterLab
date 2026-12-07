@@ -8,6 +8,7 @@ import com.tiagohenriques.project.timermasterlab.data.dao.StartListEntryDao
 import com.tiagohenriques.project.timermasterlab.data.models.Session
 import com.tiagohenriques.project.timermasterlab.data.models.SessionResult
 import com.tiagohenriques.project.timermasterlab.data.models.StartListEntry
+import com.tiagohenriques.project.timermasterlab.data.shared.SharedTrial
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -20,6 +21,9 @@ interface SessionRepository {
     fun getAllTrialSessions(): Flow<List<Session>>
     suspend fun startTimeTrialSession(): Long
     suspend fun startGroupRaceSession(): Long
+    suspend fun saveSharedTrial(code: String, trial: SharedTrial): Long {
+        throw UnsupportedOperationException("Shared session storage is not supported")
+    }
 }
 
 internal class OfflineSessionRepository(
@@ -62,6 +66,29 @@ internal class OfflineSessionRepository(
             database.withTransaction {
                 val startList = startListEntryDao.getGroupRaceListOnce()
                 createSessionWithResults(startList)
+            }
+        }
+
+    override suspend fun saveSharedTrial(code: String, trial: SharedTrial): Long =
+        withContext(Dispatchers.IO) {
+                require(trial.ended) { "The shared race is not finished." }
+                database.withTransaction {
+                    val existing = sessionDao.getBySharedCode(code)
+                    if (existing != null) return@withTransaction existing.sessionId
+                    val sessionId = sessionDao.insertTrialSession(Session(date = trial.createdAt.toString(), sharedCode = code))
+                    val results = trial.athletes.filter { it.startedAt != null && it.duration != null }.map { athlete ->
+                        val athleteId = database.athletesDao().insertAthlete(athlete.asAthlete(0))
+                        SessionResult(
+                            sessionId = sessionId,
+                            athleteId = athleteId,
+                            startOrder = athlete.startOrder,
+                            distance = athlete.distanceMeters,
+                            startedAt = athlete.startedAt,
+                            duration = athlete.duration,
+                        )
+                    }
+                    sessionResultDao.insertSessions(results)
+                    sessionId
             }
         }
 

@@ -25,6 +25,21 @@ Results and their PDFs show times as hours:minutes:seconds.milliseconds, matchin
 
 You can import a JSON start list or copy the other mode's list from the start-list menu. Both replace the current list; save afterwards to keep the changes.
 
+To remove a saved session, select it under **Session Results** and choose **Delete session**. This removes its results from the device, but keeps the athletes and start list.
+
+### Shared time trials (Firebase setup)
+
+Shared time trials require internet on every phone. The creating phone's saved time-trial start list is shared; all phones with the session code can start, stop, exclude, reset, and end the race. Copy the code and share it privately: possession of it grants full access, including names and birth dates. A disconnected phone cannot initiate actions. The app estimates server time to compare taps on different phones, so shared results are approximate, not suitable for precision timing. If a connection fails during an action, check the synchronized state before retrying: Firebase may have received it.
+
+To configure a build:
+
+1. Create a Firebase project, register the Android app `com.tiagohenriques.project.timermasterlab`, and place its `google-services.json` in `app/` (it is ignored by Git).
+2. Enable **Anonymous** sign-in in Firebase Authentication and create a Realtime Database. Ensure `google-services.json` includes its database URL; download it again after creating the database if needed.
+3. Publish the contents of `firebase.database.rules.json` as the Realtime Database rules. They deny listing sessions and require Firebase authentication plus the full random session code. Anyone who knows a code can read, alter, or delete that session; anonymous authentication alone does not prevent abuse or protect Firebase quotas. Restrict distribution and consider Firebase App Check before public release.
+4. Rebuild and install the configured app on each phone. Without the configuration file, local races still work but shared sessions cannot connect.
+
+Each phone saves its own result when it observes the race end. If a phone was offline or the app was closed, join again with the same code to save the completed results. Deleting a shared session from Results requires internet and deletes the Firebase copy and that phone's local copy; other phones retain their local results. Shared sessions are not automatically deleted after three months: delete them manually. Firebase usage is subject to its plan limits.
+
 Enter an optional date of birth as `YYYY-MM-DD`; ages are calculated from the current date. JSON start-list exports contain birth dates rather than ages. Older age-only JSON files are not supported. Upgrading an existing installation removes old age-only athletes and their associated start-list entries and results because their birth dates cannot be recovered.
 
 While the race clock is running, the live screen stays awake. Pressing Back moves the active race to the background; reopen the app to return to it. Elapsed times include time spent in the background. Android may still terminate the app under memory pressure or if it is force-stopped; restoring a live race after process termination is not supported.

@@ -20,10 +20,15 @@ import androidx.compose.material.icons.automirrored.filled.Grading
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -68,6 +73,7 @@ val timeTrialScreensList = listOf(
 
 @Composable
 fun TimeTrial(navController: NavHostController) {
+    var showSharedChoice by remember { mutableStateOf(false) }
     val windowSize = LocalWindowSize.current
 
     val horizontalPadding = when (windowSize.widthClass) {
@@ -131,7 +137,13 @@ fun TimeTrial(navController: NavHostController) {
                     ScreenCard(
                         title = screen.title,
                         icon = screen.icon,
-                        onClick = { navController.navigate(screen.route) },
+                        onClick = {
+                            if (screen.route == TimerMasterLabAppScreens.BeginTimeTrial.name) {
+                                showSharedChoice = true
+                            } else {
+                                navController.navigate(screen.route)
+                            }
+                        },
                         accentIndex = index,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -142,6 +154,26 @@ fun TimeTrial(navController: NavHostController) {
                                 shape = RoundedCornerShape(20.dp),
                                 clip = false
                             )
+                    )
+                }
+
+                if (showSharedChoice) {
+                    AlertDialog(
+                        onDismissRequest = { showSharedChoice = false },
+                        title = { Text("Share this time trial?") },
+                        text = { Text("Use a shared session to start and stop athletes from different phones.") },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                showSharedChoice = false
+                                navController.navigate(TimerMasterLabAppScreens.SharedTimeTrial.name)
+                            }) { Text("Shared session") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = {
+                                showSharedChoice = false
+                                navController.navigate(TimerMasterLabAppScreens.BeginTimeTrial.name)
+                            }) { Text("This phone only") }
+                        },
                     )
                 }
             }

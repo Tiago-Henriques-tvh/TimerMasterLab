@@ -14,6 +14,7 @@ import com.tiagohenriques.project.timermasterlab.data.models.SessionResult
 import com.tiagohenriques.project.timermasterlab.data.repositories.AthletesRepository
 import com.tiagohenriques.project.timermasterlab.data.repositories.SessionRepository
 import com.tiagohenriques.project.timermasterlab.data.repositories.SessionResultRepository
+import com.tiagohenriques.project.timermasterlab.data.shared.FirebaseSharedTrials
 import com.tiagohenriques.project.timermasterlab.logging.AppLogger
 import com.tiagohenriques.project.timermasterlab.ui.utils.Utils
 import kotlinx.coroutines.Dispatchers
@@ -104,6 +105,7 @@ class SessionResultViewModel(
         val groupBy: String = "None",
         val sections: List<SessionResultsSection> = emptyList(),
         val isExporting: Boolean = false,
+        val isDeleting: Boolean = false,
     ) {
         val totalCount: Int get() = sections.sumOf { it.items.size }
         val hasSelection: Boolean get() = selectedSession != null
@@ -117,6 +119,7 @@ class SessionResultViewModel(
     private val _selectedSessionId = MutableStateFlow<Long?>(null)
     private val _groupBy = MutableStateFlow("None")
     private val _isExporting = MutableStateFlow(false)
+    private val _isDeleting = MutableStateFlow(false)
 
     private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 8)
     val events = _events.asSharedFlow()
@@ -158,8 +161,8 @@ class SessionResultViewModel(
         combine(athletesMapFlow, _groupBy) { athletesMap, groupBy ->
             athletesMap to groupBy
         },
-        _isExporting,
-    ) { (sessions, selectedSession, results), (athletesMap, groupBy), isExporting ->
+        combine(_isExporting, _isDeleting) { exporting, deleting -> exporting to deleting },
+    ) { (sessions, selectedSession, results), (athletesMap, groupBy), (isExporting, isDeleting) ->
         val enrichedSorted = sortSessionResultRows(
             results.map { result ->
                 SessionResultRow(result = result, athlete = athletesMap[result.athleteId])
@@ -176,8 +179,35 @@ class SessionResultViewModel(
             groupBy = groupBy,
             sections = sections,
             isExporting = isExporting,
+            isDeleting = isDeleting,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SessionResultsUiState())
+
+    fun deleteSession(session: Session) {
+        if (_isDeleting.value) return
+        _isDeleting.value = true
+        viewModelScope.launch {
+            try {
+                if (session.sharedCode != null) {
+                    val shared = FirebaseSharedTrials()
+                    shared.authenticate()
+                    shared.delete(session.sharedCode)
+                }
+                sessionRepository.delete(session)
+                if (_selectedSessionId.value == session.sessionId) {
+                    _selectedSessionId.value = null
+                }
+                _events.emit(UiEvent.Message("Session deleted."))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLogger.e("SessionResults", "Failed to delete session", e)
+                _events.emit(UiEvent.Message("Could not delete the session. Check your connection and try again."))
+            } finally {
+                _isDeleting.value = false
+            }
+        }
+    }
 
 
     fun exportCurrentResultsToPdf(context: Context, title: String = "Session Results") {
@@ -199,6 +229,7 @@ class SessionResultViewModel(
                     results = flatResults,
                     groupBy = snapshot.groupBy,
                     title = title,
+                    approximate = snapshot.selectedSession?.sharedCode != null,
                 )
                 _events.emit(UiEvent.ShareFile(file, title))
             } catch (e: CancellationException) {
@@ -217,6 +248,7 @@ class SessionResultViewModel(
         results: List<Pair<SessionResult, Athlete?>>,
         groupBy: String? = null,
         title: String = "Session Results",
+        approximate: Boolean = false,
     ): File {
         val pdfDocument = PdfDocument()
         val pageWidth = 595
@@ -258,6 +290,10 @@ class SessionResultViewModel(
         paint.isFakeBoldText = false
         canvas.drawText("Times may include races ended early and are ranked as results.", marginLeft, yPos, paint)
         yPos += lineHeight
+        if (approximate) {
+            canvas.drawText("Shared-session times are approximate.", marginLeft, yPos, paint)
+            yPos += lineHeight
+        }
 
         paint.textSize = 12f
         paint.isFakeBoldText = true

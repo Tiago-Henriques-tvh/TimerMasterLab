@@ -27,4 +27,7 @@ interface SessionDao {
 
     @Query("SELECT * FROM trial_session")
     fun getAllTrialSessions(): Flow<List<Session>>
+
+    @Query("SELECT * FROM trial_session WHERE sharedCode = :code LIMIT 1")
+    suspend fun getBySharedCode(code: String): Session?
 }

@@ -17,7 +17,7 @@ import com.tiagohenriques.project.timermasterlab.data.models.Session
 
 @Database(
     entities = [Athlete::class, SessionResult::class, StartListEntry::class, Session::class],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 internal abstract class AppDatabase : RoomDatabase() {
@@ -27,6 +27,12 @@ internal abstract class AppDatabase : RoomDatabase() {
     abstract fun trialSessionDao(): SessionDao
 
     companion object {
+        internal val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE trial_session ADD COLUMN sharedCode TEXT")
+                db.execSQL("CREATE UNIQUE INDEX index_trial_session_sharedCode ON trial_session (sharedCode)")
+            }
+        }
         internal val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("DELETE FROM session_result")
@@ -51,7 +57,7 @@ internal abstract class AppDatabase : RoomDatabase() {
                         context.applicationContext,
                         AppDatabase::class.java,
                         "app_database",
-                    ).addMigrations(MIGRATION_1_2).build()
+                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
                     .also { instance = it }
             }
     }

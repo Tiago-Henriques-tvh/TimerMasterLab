@@ -70,6 +70,7 @@ fun TimeTrialRaceBoard(
     modifier: Modifier = Modifier,
     onCancelStart: (DraftTimeTrialItem) -> Unit = {},
     raceEndedEarly: Boolean = false,
+    controlsEnabled: Boolean = true,
 ) {
     val gap = LocalUiMetrics.current.gap
     val finishLine = orderFinishLine(running, finished)
@@ -85,6 +86,7 @@ fun TimeTrialRaceBoard(
                 queued = queued,
                 onStart = onStart,
                 onIgnore = onIgnore,
+                controlsEnabled = controlsEnabled,
                 listState = queueScrollState,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
@@ -95,6 +97,7 @@ fun TimeTrialRaceBoard(
                 onCancelStart = onCancelStart,
                 listState = finishScrollState,
                 raceEndedEarly = raceEndedEarly,
+                controlsEnabled = controlsEnabled,
                 modifier = Modifier.weight(1.1f).fillMaxHeight(),
             )
         }
@@ -104,6 +107,7 @@ fun TimeTrialRaceBoard(
                 queued = queued,
                 onStart = onStart,
                 onIgnore = onIgnore,
+                controlsEnabled = controlsEnabled,
                 listState = queueScrollState,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
@@ -114,6 +118,7 @@ fun TimeTrialRaceBoard(
                 onCancelStart = onCancelStart,
                 listState = finishScrollState,
                 raceEndedEarly = raceEndedEarly,
+                controlsEnabled = controlsEnabled,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
         }
@@ -125,6 +130,7 @@ private fun QueuePane(
     queued: List<DraftTimeTrialItem>,
     onStart: (DraftTimeTrialItem) -> Unit,
     onIgnore: (DraftTimeTrialItem) -> Unit,
+    controlsEnabled: Boolean,
     listState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
@@ -147,6 +153,7 @@ private fun QueuePane(
                 onStop = {},
                 onIgnore = { onIgnore(item) },
                 onCancelStart = {},
+                controlsEnabled = controlsEnabled,
             )
         }
     }
@@ -160,6 +167,7 @@ private fun FinishPane(
     onCancelStart: (DraftTimeTrialItem) -> Unit,
     listState: LazyListState,
     raceEndedEarly: Boolean,
+    controlsEnabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val runningIds = athletes
@@ -204,6 +212,7 @@ private fun FinishPane(
                 onIgnore = {},
                 onCancelStart = { onCancelStart(item) },
                 finishedLabel = if (raceEndedEarly) "Recorded" else "Finished",
+                controlsEnabled = controlsEnabled,
             )
         }
     }
@@ -272,6 +281,7 @@ private fun AthleteRaceRow(
     onIgnore: () -> Unit,
     onCancelStart: () -> Unit,
     finishedLabel: String = "Finished",
+    controlsEnabled: Boolean,
 ) {
     val metrics = LocalUiMetrics.current
     val interaction = remember { MutableInteractionSource() }
@@ -285,7 +295,7 @@ private fun AthleteRaceRow(
                 LiveRaceStatus.Finished -> Unit
             }
         },
-        enabled = status != LiveRaceStatus.Finished,
+        enabled = controlsEnabled && status != LiveRaceStatus.Finished,
         interactionSource = interaction,
         modifier = Modifier
             .fillMaxWidth()
@@ -320,6 +330,7 @@ private fun AthleteRaceRow(
             if (isQueued || isRunning) {
                 IconButton(
                     onClick = if (isQueued) onIgnore else onCancelStart,
+                    enabled = controlsEnabled,
                     modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
@@ -339,12 +350,14 @@ private fun AthleteRaceRow(
                         label = "Start",
                         containerColor = liveRaceStartColor,
                         onClick = onStart,
+                        enabled = controlsEnabled,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     isRunning -> LiveRaceActionButton(
                         label = "Stop",
                         containerColor = Color(0xFFB63F3A),
                         onClick = onStop,
+                        enabled = controlsEnabled,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     else -> Surface(

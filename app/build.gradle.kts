@@ -16,6 +16,9 @@ plugins {
 }
 
 apply<HelloWorldPlugin>()
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
 
 class HelloWorldPlugin : Plugin<Project> {
     var message: String = "Hello from HelloWorldPlugin!"
@@ -93,6 +96,10 @@ tasks.named("check") {
 }
 
 dependencies {
+    implementation(platform("com.google.firebase:firebase-bom:34.1.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-database")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)

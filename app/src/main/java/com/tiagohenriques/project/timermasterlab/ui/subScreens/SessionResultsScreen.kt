@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -35,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -56,6 +58,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.tiagohenriques.project.timermasterlab.data.models.Athlete
 import com.tiagohenriques.project.timermasterlab.data.models.SessionResult
+import com.tiagohenriques.project.timermasterlab.data.models.Session
 import com.tiagohenriques.project.timermasterlab.di.AppViewModelProvider
 import com.tiagohenriques.project.timermasterlab.ui.utils.Utils
 import com.tiagohenriques.project.timermasterlab.ui.utils.shareStartListFile
@@ -91,6 +94,7 @@ fun SessionResultsScreen(navController: NavHostController) {
         onSelectSession = viewModel::setSelectedSession,
         onGroupBy = viewModel::setGroupBy,
         onShare = { viewModel.exportCurrentResultsToPdf(context) },
+        onDelete = viewModel::deleteSession,
     )
 }
 
@@ -100,9 +104,11 @@ internal fun SessionResultsContent(
     onSelectSession: (Long?) -> Unit,
     onGroupBy: (String) -> Unit,
     onShare: () -> Unit,
+    onDelete: (Session) -> Unit = {},
 ) {
     var sessionMenuExpanded by remember { mutableStateOf(false) }
     var groupMenuExpanded by remember { mutableStateOf(false) }
+    var sessionToDelete by remember { mutableStateOf<Session?>(null) }
     val selectedSession = uiState.selectedSession
     val sessionDate = selectedSession?.let { Utils.formatSessionDate(it.date) }.orEmpty()
     val allRows = uiState.sections.flatMap { it.items }
@@ -113,6 +119,29 @@ internal fun SessionResultsContent(
         .takeIf { it.isNotEmpty() }
         ?.average()
         ?.toLong()
+
+    sessionToDelete?.let { session ->
+        AlertDialog(
+            onDismissRequest = { sessionToDelete = null },
+            title = { Text("Delete session?") },
+            text = { Text(
+                if (session.sharedCode == null) {
+                    "This permanently deletes this session and its results from this device."
+                } else {
+                    "This deletes the shared session from Firebase and its results from this device. Other phones keep their saved local results. An internet connection is required."
+                },
+            ) },
+            confirmButton = {
+                TextButton(onClick = {
+                    sessionToDelete = null
+                    onDelete(session)
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { sessionToDelete = null }) { Text("Cancel") }
+            },
+        )
+    }
 
     Box(
         modifier = Modifier
@@ -173,6 +202,9 @@ internal fun SessionResultsContent(
                                             text = "Session #${selectedSession.sessionId}",
                                             style = MaterialTheme.typography.bodySmall,
                                         )
+                                    }
+                                    if (selectedSession?.sharedCode != null) {
+                                        Text("Shared session · approximate times", style = MaterialTheme.typography.bodySmall)
                                     }
                                 }
                                 Icon(
@@ -290,6 +322,16 @@ internal fun SessionResultsContent(
                                 textAlign = TextAlign.Center,
                             )
                         }
+                    }
+                }
+
+                item(key = "delete-session") {
+                    OutlinedButton(
+                        onClick = { sessionToDelete = selectedSession },
+                        enabled = !uiState.isDeleting,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(if (uiState.isDeleting) "Deleting..." else "Delete session")
                     }
                 }
 

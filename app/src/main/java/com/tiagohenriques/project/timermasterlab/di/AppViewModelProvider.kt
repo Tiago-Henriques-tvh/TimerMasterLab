@@ -10,6 +10,8 @@ import com.tiagohenriques.project.timermasterlab.ui.subScreens.BeginGroupRaceVie
 import com.tiagohenriques.project.timermasterlab.ui.subScreens.BeginTimeTrialViewModel
 import com.tiagohenriques.project.timermasterlab.ui.subScreens.SessionResultViewModel
 import com.tiagohenriques.project.timermasterlab.ui.subScreens.StartListViewModel
+import com.tiagohenriques.project.timermasterlab.ui.subScreens.SharedTimeTrialViewModel
+import com.tiagohenriques.project.timermasterlab.data.shared.FirebaseSharedTrials
 
 object AppViewModelProvider {
     val Factory =
@@ -35,6 +37,15 @@ object AppViewModelProvider {
                     timerMasterLabApplication().container.sessionRepository,
                     timerMasterLabApplication().container.athletesRepository,
                     timerMasterLabApplication().container.startListEntryRepository,
+                )
+            }
+
+            initializer {
+                SharedTimeTrialViewModel(
+                    FirebaseSharedTrials(),
+                    timerMasterLabApplication().container.athletesRepository,
+                    timerMasterLabApplication().container.startListEntryRepository,
+                    timerMasterLabApplication().container.sessionRepository,
                 )
             }
 

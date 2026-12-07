@@ -21,6 +21,7 @@ import com.tiagohenriques.project.timermasterlab.ui.subScreens.BeginGroupRaceScr
 import com.tiagohenriques.project.timermasterlab.ui.subScreens.BeginTimeTrialScreen
 import com.tiagohenriques.project.timermasterlab.ui.subScreens.SessionResultsScreen
 import com.tiagohenriques.project.timermasterlab.ui.subScreens.StartListScreen
+import com.tiagohenriques.project.timermasterlab.ui.subScreens.SharedTimeTrialScreen
 import com.tiagohenriques.project.timermasterlab.ui.timeTrial.TimeTrial
 
 @Composable
@@ -69,6 +70,11 @@ fun AppNavHost(
         composable(TimerMasterLabAppScreens.BeginTimeTrial.name) {
             ProvideCompactRaceMetrics {
                 BeginTimeTrialScreen(navController = navController)
+            }
+            composable(TimerMasterLabAppScreens.SharedTimeTrial.name) {
+                ProvideCompactRaceMetrics {
+                    SharedTimeTrialScreen(navController = navController)
+                }
             }
         }
         // Begin Group Race
