@@ -387,7 +387,7 @@ class StartListViewModel(
             val match = known.firstOrNull { athlete ->
                 athlete.id !in usedIds &&
                     athlete.name.equals(entry.name, ignoreCase = true) &&
-                    athlete.age == entry.age &&
+                    athlete.dateOfBirth == entry.dateOfBirth &&
                     athlete.gender.equals(entry.gender, ignoreCase = true) &&
                     athlete.category == entry.category
             }
@@ -404,7 +404,7 @@ class StartListViewModel(
     private suspend fun insertImportedAthlete(entry: StartListFileEntry): Athlete {
         val created = Athlete(
             name = entry.name,
-            age = entry.age,
+            dateOfBirth = entry.dateOfBirth,
             gender = entry.gender,
             category = entry.category,
         )
@@ -488,7 +488,7 @@ class StartListViewModel(
                     canvas.drawText(item.startOrder.toString(), colOrder, yPos.toFloat(), paint)
                     canvas.drawText(athlete.name, colName, yPos.toFloat(), paint)
                     canvas.drawText(if (item.distanceMeters > 0) "${item.distanceMeters.toInt()} m" else "-", colDistance, yPos.toFloat(), paint)
-                    canvas.drawText(if (athlete.age > 0) "${athlete.age}" else "-", colAge, yPos.toFloat(), paint)
+                    canvas.drawText(athlete.ageOn()?.toString() ?: "-", colAge, yPos.toFloat(), paint)
                     canvas.drawText(
                         when (athlete.gender) {
                             "M" -> "Male"

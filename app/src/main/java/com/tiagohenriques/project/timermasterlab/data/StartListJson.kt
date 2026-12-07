@@ -3,10 +3,11 @@ package com.tiagohenriques.project.timermasterlab.data
 import com.google.gson.Gson
 import com.google.gson.JsonSyntaxException
 import com.google.gson.annotations.SerializedName
+import com.tiagohenriques.project.timermasterlab.data.models.parseDateOfBirth
 
 data class StartListFileEntry(
     @SerializedName("name") val name: String,
-    @SerializedName("age") val age: Int,
+    @SerializedName("dateOfBirth") val dateOfBirth: String?,
     @SerializedName("gender") val gender: String,
     @SerializedName("category") val category: Int,
     @SerializedName("startOrder") val startOrder: Int,
@@ -14,14 +15,14 @@ data class StartListFileEntry(
 )
 
 data class StartListDocument(
-    @SerializedName("version") val version: Int = 1,
+    @SerializedName("version") val version: Int = 2,
     @SerializedName("mode") val mode: String = "",
     @SerializedName("exportedAtEpochMillis") val exportedAtEpochMillis: Long = 0L,
     @SerializedName("entries") val entries: List<StartListFileEntry> = emptyList(),
 )
 
 object StartListJson {
-    private val gson = Gson()
+    private val gson = Gson().newBuilder().serializeNulls().create()
 
     fun encode(
         mode: String,
@@ -48,7 +49,7 @@ object StartListJson {
             throw IllegalArgumentException("Start list file is not valid JSON", error)
         } ?: throw IllegalArgumentException("Start list file is empty")
 
-        if (parsed.version !in 1..CURRENT_VERSION) {
+        if (parsed.version != CURRENT_VERSION) {
             throw IllegalArgumentException("Unsupported start list version")
         }
         val rawEntries: List<StartListFileEntry>? = parsed.entries
@@ -62,16 +63,19 @@ object StartListJson {
                 throw IllegalArgumentException("Start list entry is missing a name")
             }
             val gender: String? = entry.gender
+            val dateOfBirth = entry.dateOfBirth
+            if (dateOfBirth != null && parseDateOfBirth(dateOfBirth) == null) {
+                throw IllegalArgumentException("Start list entry has an invalid date of birth")
+            }
             entry.copy(
                 name = name.trim(),
                 gender = gender?.trim().orEmpty(),
                 startOrder = entry.startOrder.coerceAtLeast(1),
                 distanceMeters = entry.distanceMeters.coerceAtLeast(0f),
-                age = entry.age.coerceAtLeast(0),
             )
         }
         return parsed.copy(entries = entries)
     }
 
-    const val CURRENT_VERSION = 1
+    const val CURRENT_VERSION = 2
 }

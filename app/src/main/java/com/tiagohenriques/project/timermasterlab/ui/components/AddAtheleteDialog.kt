@@ -30,6 +30,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.tiagohenriques.project.timermasterlab.data.models.Athlete
 import com.tiagohenriques.project.timermasterlab.data.models.Category
+import com.tiagohenriques.project.timermasterlab.data.models.parseDateOfBirth
 import com.tiagohenriques.project.timermasterlab.ui.subScreens.DraftStartListItem
 import com.tiagohenriques.project.timermasterlab.ui.subScreens.StartListUiState
 
@@ -45,7 +46,7 @@ fun AddAthleteDialog(
     val focusManager = LocalFocusManager.current
 
     var name by remember { mutableStateOf(athlete?.name ?: "") }
-    var age by remember { mutableStateOf(athlete?.age?.toString() ?: "") }
+    var dateOfBirth by remember { mutableStateOf(athlete?.dateOfBirth ?: "") }
 
     var gender by remember { mutableStateOf(athlete?.gender ?: "-") }
     var genderExpanded by remember { mutableStateOf(false) }
@@ -68,7 +69,7 @@ fun AddAthleteDialog(
     val titleText = if (isEditing) "Edit athlete" else "Add athlete"
 
     val categoryEntry = Category.entries.firstOrNull { it.code == category } ?: Category.entries.first()
-    val hasValidAge = age.isBlank() || age.toIntOrNull() != null
+    val hasValidDateOfBirth = dateOfBirth.isBlank() || parseDateOfBirth(dateOfBirth) != null
     val hasValidDistance = distance.isBlank() || distance.toIntOrNull()?.let { it >= 0 } == true
     val hasValidStartOrder = startOrder.isBlank() || startOrder.toIntOrNull()?.let { it > 0 } == true
 
@@ -106,18 +107,16 @@ fun AddAthleteDialog(
                 )
 
                 OutlinedTextField(
-                    value = age,
-                    onValueChange = { newValue ->
-                        if (newValue.all { it.isDigit() }) age = newValue
-                    },
-                    label = { Text("Age (optional)") },
+                    value = dateOfBirth,
+                    onValueChange = { dateOfBirth = it },
+                    label = { Text("Date of birth (optional)") },
                     supportingText = {
-                        Text(if (hasValidAge) "Leave blank if unknown." else "Enter a valid whole number.")
+                        Text(if (hasValidDateOfBirth) "YYYY-MM-DD. Leave blank if unknown." else "Enter a valid past or today's date in YYYY-MM-DD format.")
                     },
-                    isError = !hasValidAge,
+                    isError = !hasValidDateOfBirth,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
+                        keyboardType = KeyboardType.Text,
                         imeAction = ImeAction.Next,
                     ),
                     modifier = Modifier.fillMaxWidth(),
@@ -255,18 +254,18 @@ fun AddAthleteDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = name.isNotBlank() && hasValidAge && hasValidDistance && hasValidStartOrder,
+                enabled = name.isNotBlank() && hasValidDateOfBirth && hasValidDistance && hasValidStartOrder,
                 onClick = {
                     focusManager.clearFocus()
 
                     val updatedAthlete = athlete?.copy(
                         name = name.trim(),
-                        age = age.toIntOrNull() ?: 0,
+                        dateOfBirth = dateOfBirth.ifBlank { null },
                         gender = gender,
                         category = category,
                     ) ?: Athlete(
                         name = name.trim(),
-                        age = age.toIntOrNull() ?: 0,
+                        dateOfBirth = dateOfBirth.ifBlank { null },
                         gender = gender,
                         category = category,
                     )

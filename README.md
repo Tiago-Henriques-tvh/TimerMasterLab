@@ -25,6 +25,8 @@ Results and their PDFs show times as hours:minutes:seconds.milliseconds, matchin
 
 You can import a JSON start list or copy the other mode's list from the start-list menu. Both replace the current list; save afterwards to keep the changes.
 
+Enter an optional date of birth as `YYYY-MM-DD`; ages are calculated from the current date. JSON start-list exports contain birth dates rather than ages. Older age-only JSON files are not supported. Upgrading an existing installation removes old age-only athletes and their associated start-list entries and results because their birth dates cannot be recovered.
+
 While the race clock is running, the live screen stays awake. Pressing Back moves the active race to the background; reopen the app to return to it. Elapsed times include time spent in the background. Android may still terminate the app under memory pressure or if it is force-stopped; restoring a live race after process termination is not supported.
 
 ### Ending a race early

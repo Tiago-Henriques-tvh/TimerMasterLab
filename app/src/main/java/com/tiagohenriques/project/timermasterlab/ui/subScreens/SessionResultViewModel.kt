@@ -49,8 +49,7 @@ internal fun sessionResultGroupKey(
     val athlete = row.athlete
     val result = row.result
     return when (groupBy) {
-        "Age" -> athlete?.age
-            ?.takeIf { it > 0 }
+        "Age" -> athlete?.ageOn()
             ?.let { "$it years" }
             ?: "Unknown"
         "Gender" -> when (athlete?.gender) {

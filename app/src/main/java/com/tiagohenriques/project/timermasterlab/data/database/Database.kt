@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.tiagohenriques.project.timermasterlab.data.dao.AthletesDao
 import com.tiagohenriques.project.timermasterlab.data.dao.SessionResultDao
 import com.tiagohenriques.project.timermasterlab.data.dao.StartListEntryDao
@@ -15,7 +17,7 @@ import com.tiagohenriques.project.timermasterlab.data.models.Session
 
 @Database(
     entities = [Athlete::class, SessionResult::class, StartListEntry::class, Session::class],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 internal abstract class AppDatabase : RoomDatabase() {
@@ -25,6 +27,20 @@ internal abstract class AppDatabase : RoomDatabase() {
     abstract fun trialSessionDao(): SessionDao
 
     companion object {
+        internal val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DELETE FROM session_result")
+                db.execSQL("DELETE FROM start_list_entry")
+                db.execSQL("DELETE FROM athlete")
+                db.execSQL(
+                    "CREATE TABLE athlete_new (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "name TEXT NOT NULL, date_of_birth TEXT, gender TEXT NOT NULL, category INTEGER NOT NULL)",
+                )
+                db.execSQL("DROP TABLE athlete")
+                db.execSQL("ALTER TABLE athlete_new RENAME TO athlete")
+            }
+        }
+
         @Volatile
         private var instance: AppDatabase? = null
 
@@ -35,7 +51,7 @@ internal abstract class AppDatabase : RoomDatabase() {
                         context.applicationContext,
                         AppDatabase::class.java,
                         "app_database",
-                    ).build()
+                    ).addMigrations(MIGRATION_1_2).build()
                     .also { instance = it }
             }
     }

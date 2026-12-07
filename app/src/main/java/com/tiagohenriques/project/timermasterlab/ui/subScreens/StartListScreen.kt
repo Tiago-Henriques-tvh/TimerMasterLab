@@ -689,7 +689,7 @@ private fun AthleteCard(
 ) {
     val distance = item.distanceMeters.toString().removeSuffix(".0")
     val demographics = buildList {
-        if (item.athlete.age > 0) add("${item.athlete.age} yrs")
+        item.athlete.ageOn()?.let { add("$it yrs") }
         when (item.athlete.gender) {
             "M" -> add("Male")
             "F" -> add("Female")

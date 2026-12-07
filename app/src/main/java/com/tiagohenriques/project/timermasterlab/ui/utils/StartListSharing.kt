@@ -27,7 +27,7 @@ fun writeSharedStartListFile(
     val entries = draft.map { item ->
         StartListFileEntry(
             name = item.athlete.name,
-            age = item.athlete.age,
+            dateOfBirth = item.athlete.dateOfBirth,
             gender = item.athlete.gender,
             category = item.athlete.category,
             startOrder = item.startOrder,
