@@ -324,6 +324,7 @@ private fun GroupRaceAthleteRow(
                     isStartQueue && row.isGroupLeader -> LiveRaceActionButton(
                         label = "Start group",
                         containerColor = liveRaceStartColor,
+                        contentColor = MaterialTheme.colorScheme.onSecondary,
                         onClick = onStart,
                         enabled = controlsEnabled,
                         modifier = Modifier.fillMaxWidth(),
@@ -331,7 +332,8 @@ private fun GroupRaceAthleteRow(
                     isStartQueue -> StatusSlot(text = "Group start")
                     running -> LiveRaceActionButton(
                         label = "Stop",
-                        containerColor = Color(0xFFB63F3A),
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
                         onClick = onStop,
                         enabled = controlsEnabled,
                         modifier = Modifier.fillMaxWidth(),

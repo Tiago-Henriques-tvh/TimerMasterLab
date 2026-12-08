@@ -529,7 +529,7 @@ private fun StartListContent(
                             Card(
                                 shape = RoundedCornerShape(18.dp),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                                 ),
                                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                             ) {
@@ -547,7 +547,7 @@ private fun StartListContent(
                                             text = "Start Group $startOrder",
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            color = MaterialTheme.colorScheme.onSurface,
                                             modifier = Modifier.weight(1f),
                                         )
                                         AssistChip(
@@ -706,12 +706,12 @@ private fun AthleteCard(
             containerColor = if (isDragging) {
                 MaterialTheme.colorScheme.secondaryContainer
             } else {
-                MaterialTheme.colorScheme.surfaceVariant
+                MaterialTheme.colorScheme.surfaceContainerHigh
             },
             contentColor = if (isDragging) {
                 MaterialTheme.colorScheme.onSecondaryContainer
             } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
+                MaterialTheme.colorScheme.onSurface
             },
         ),
         modifier = modifier,
@@ -727,7 +727,7 @@ private fun AthleteCard(
                     text = "${item.startOrder}. ${item.athlete.name}",
                     style = MaterialTheme.typography.titleMedium,
                     color = if (isDragging) MaterialTheme.colorScheme.onSecondaryContainer
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    else MaterialTheme.colorScheme.onSurface,
                 )
 
                 Spacer(Modifier.height(4.dp))

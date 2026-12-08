@@ -101,6 +101,7 @@ fun SharedTimeTrialScreen(navController: NavHostController, groupRace: Boolean =
                     saveError = trial.ended && !state.saved && state.saveError != null,
                     canAbort = draft.isNotEmpty(),
                     actionEnabled = if (trial.ended) true else enabled,
+                    groupRace = groupRace,
                     onAbortOrDone = {
                         when {
                             trial.ended && !state.saved -> viewModel.retrySave()

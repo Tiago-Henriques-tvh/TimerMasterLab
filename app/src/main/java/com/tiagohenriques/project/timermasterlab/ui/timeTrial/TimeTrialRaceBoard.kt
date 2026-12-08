@@ -43,7 +43,6 @@ import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceStatus
 import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusColor
 import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusContentColor
 import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusLabel
-import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStartColor
 import com.tiagohenriques.project.timermasterlab.ui.components.pressScale
 import com.tiagohenriques.project.timermasterlab.ui.components.rememberFinishLineScrollState
 import com.tiagohenriques.project.timermasterlab.ui.components.rememberStartQueueScrollState
@@ -348,14 +347,16 @@ private fun AthleteRaceRow(
                 when {
                     isQueued -> LiveRaceActionButton(
                         label = "Start",
-                        containerColor = liveRaceStartColor,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                         onClick = onStart,
                         enabled = controlsEnabled,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     isRunning -> LiveRaceActionButton(
                         label = "Stop",
-                        containerColor = Color(0xFFB63F3A),
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
                         onClick = onStop,
                         enabled = controlsEnabled,
                         modifier = Modifier.fillMaxWidth(),

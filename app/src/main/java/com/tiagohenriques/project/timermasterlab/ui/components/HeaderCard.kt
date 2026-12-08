@@ -2,91 +2,111 @@ package com.tiagohenriques.project.timermasterlab.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
 
 @Composable
 fun HeaderCard(
-    modifier: Modifier = Modifier,
     title: String,
-    painter: Painter,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    groupRace: Boolean = false,
 ) {
     val metrics = LocalUiMetrics.current
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { shown = true }
-    val reveal by animateFloatAsState(
-        targetValue = if (shown) 1f else 0f,
-        animationSpec = tween(360),
-        label = "headerReveal",
-    )
+    val colors = MaterialTheme.colorScheme
+    val accent = if (groupRace) colors.secondary else colors.primary
+    val accentEnd = if (groupRace) colors.tertiary else colors.secondary
+    val shape = RoundedCornerShape(24.dp)
+    var targetSweep by remember(groupRace) { mutableFloatStateOf(0f) }
+    val sweep by animateFloatAsState(targetSweep, tween(650), label = "raceHeaderSweep")
+    LaunchedEffect(groupRace) { targetSweep = 175f }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(metrics.headerHeight)
-            .graphicsLayer {
-                alpha = reveal
-                translationY = (1f - reveal) * 12.dp.toPx()
-            }
-            .clip(RoundedCornerShape(metrics.cardRadius))
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    listOf(colors.surfaceContainerHigh, accent.copy(alpha = 0.14f), colors.surfaceContainerLow),
+                ),
+            )
+            .border(1.dp, accent.copy(alpha = 0.25f), shape),
     ) {
-        Image(
-            painter = painter,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
-
-        Box(
+        Canvas(
             modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFF0E1721).copy(alpha = 0.08f),
-                            Color(0xFF0E1721).copy(alpha = 0.18f),
-                            Color(0xFF0E1721).copy(alpha = 0.82f),
-                        )
-                    )
+                .align(Alignment.CenterEnd)
+                .padding(end = 16.dp)
+                .size(104.dp),
+        ) {
+            val stroke = 9.dp.toPx()
+            val inset = stroke / 2
+            val arcSize = Size(size.width - stroke, size.height - stroke)
+            drawArc(colors.outlineVariant, 135f, 270f, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+            drawArc(
+                brush = Brush.linearGradient(listOf(accent, accentEnd)),
+                startAngle = 135f,
+                sweepAngle = sweep,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = Stroke(stroke, cap = StrokeCap.Round),
+            )
+            if (groupRace) {
+                drawCircle(
+                    color = accentEnd.copy(alpha = 0.75f),
+                    radius = size.minDimension * 0.25f,
+                    center = center,
+                    style = Stroke(3.dp.toPx()),
                 )
-        )
-
+                drawCircle(accent, radius = 4.dp.toPx(), center = center)
+            } else {
+                drawLine(accent, center, Offset(center.x + size.width * 0.18f, center.y - size.height * 0.20f), 3.dp.toPx(), cap = StrokeCap.Round)
+                drawCircle(accent, radius = 4.dp.toPx(), center = center)
+            }
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = metrics.screenPadding, vertical = 18.dp),
-            verticalArrangement = Arrangement.Bottom
+                .padding(start = 20.dp, end = 140.dp, top = 18.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.Center,
         ) {
             Text(
-                text = title,
-                style = MaterialTheme.typography.headlineMedium,
-                color = Color.White,
+                text = "RACE MODE",
+                style = MaterialTheme.typography.labelSmall,
+                color = accent,
+                fontWeight = FontWeight.Bold,
             )
+            Text(text = title, style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
+            Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
     }
 }

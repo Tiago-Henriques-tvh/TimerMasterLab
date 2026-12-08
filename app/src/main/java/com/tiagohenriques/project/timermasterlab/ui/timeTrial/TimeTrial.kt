@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Grading
 import androidx.compose.material.icons.filled.Analytics
@@ -30,14 +29,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import com.tiagohenriques.project.timermasterlab.R
 import com.tiagohenriques.project.timermasterlab.data.models.Type
 import com.tiagohenriques.project.timermasterlab.navigation.TimerMasterLabAppScreens
 import com.tiagohenriques.project.timermasterlab.ui.components.HeaderCard
@@ -102,7 +98,7 @@ fun TimeTrial(navController: NavHostController) {
     ) {
         HeaderCard(
             title = "Time Trial",
-            painter = painterResource(R.drawable.time_trial_img),
+            subtitle = "Individual starts. Every second counts.",
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -149,11 +145,6 @@ fun TimeTrial(navController: NavHostController) {
                             .fillMaxWidth()
                             .height(itemHeight)
                             .padding(horizontal = 2.dp)
-                            .shadow(
-                                elevation = 6.dp,
-                                shape = RoundedCornerShape(20.dp),
-                                clip = false
-                            )
                     )
                 }
 

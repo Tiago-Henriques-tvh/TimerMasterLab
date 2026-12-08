@@ -1,5 +1,8 @@
 package com.tiagohenriques.project.timermasterlab.ui.subScreens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -24,7 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -162,17 +166,28 @@ internal fun RaceClockHeader(
     canAbort: Boolean,
     onAbortOrDone: () -> Unit,
     actionEnabled: Boolean = true,
+    groupRace: Boolean = false,
 ) {
+    val colors = MaterialTheme.colorScheme
+    val accent = if (groupRace) colors.secondary else colors.primary
+    val shape = RoundedCornerShape(16.dp)
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                Brush.horizontalGradient(listOf(accent.copy(alpha = 0.16f), colors.surfaceContainerHigh)),
+                shape,
+            )
+            .border(1.dp, accent.copy(alpha = 0.45f), shape)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val metrics = LocalUiMetrics.current
         Icon(
-            imageVector = Icons.Default.Timer,
+            imageVector = if (groupRace) Icons.Default.Groups else Icons.Default.Timer,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = accent,
             modifier = Modifier.size(metrics.icon),
         )
         Text(
@@ -191,14 +206,14 @@ internal fun RaceClockHeader(
             containerColor = if (hasEnded) {
                 MaterialTheme.colorScheme.primary
             } else {
-                Color(0xFFB63F3A)
+                MaterialTheme.colorScheme.error
             },
             onClick = onAbortOrDone,
             enabled = actionEnabled && !isSaving && (hasEnded || canAbort),
             contentColor = if (hasEnded) {
                 MaterialTheme.colorScheme.onPrimary
             } else {
-                Color.White
+                MaterialTheme.colorScheme.onError
             },
         )
     }

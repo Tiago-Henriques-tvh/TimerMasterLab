@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
-import com.tiagohenriques.project.timermasterlab.ui.theme.primaryLight
 
 enum class LiveRaceStatus {
     Queued,
@@ -25,7 +24,8 @@ enum class LiveRaceStatus {
     Finished,
 }
 
-val liveRaceStartColor = primaryLight
+val liveRaceStartColor: Color
+    @Composable get() = MaterialTheme.colorScheme.secondary
 
 @Composable
 fun liveRaceStatusColor(status: LiveRaceStatus): Color = when (status) {
@@ -54,7 +54,7 @@ fun LiveRaceActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    contentColor: Color = Color.White,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
     val metrics = LocalUiMetrics.current
     val interaction = remember { MutableInteractionSource() }
@@ -72,8 +72,8 @@ fun LiveRaceActionButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = if (pressed) containerColor.copy(alpha = 0.82f) else containerColor,
             contentColor = contentColor,
-            disabledContainerColor = Color(0xFF5C6770),
-            disabledContentColor = Color.White.copy(alpha = 0.7f),
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ),
     ) {
         Text(text = label, style = metrics.label, maxLines = 1)

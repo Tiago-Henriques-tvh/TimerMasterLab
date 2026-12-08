@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Grading
 import androidx.compose.material.icons.filled.Analytics
@@ -31,14 +30,11 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-import com.tiagohenriques.project.timermasterlab.R
 import com.tiagohenriques.project.timermasterlab.data.models.Type
 import com.tiagohenriques.project.timermasterlab.navigation.TimerMasterLabAppScreens
 import com.tiagohenriques.project.timermasterlab.ui.components.HeaderCard
@@ -103,7 +99,8 @@ fun GroupRace(navController: NavHostController) {
     ) {
         HeaderCard(
             title = "Group Race",
-            painter = painterResource(R.drawable.group_race_img),
+            subtitle = "Start together. Time every athlete.",
+            groupRace = true,
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -146,15 +143,11 @@ fun GroupRace(navController: NavHostController) {
                             }
                         },
                         accentIndex = index,
+                        groupRace = true,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(itemHeight)
                             .padding(horizontal = 2.dp)
-                            .shadow(
-                                elevation = 6.dp,
-                                shape = RoundedCornerShape(20.dp),
-                                clip = false
-                            )
                     )
                 }
                 if (showSharedChoice) {

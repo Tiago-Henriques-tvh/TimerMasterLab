@@ -2,15 +2,9 @@ package com.tiagohenriques.project.timermasterlab.ui.subScreens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -21,20 +15,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.tiagohenriques.project.timermasterlab.di.AppViewModelProvider
-import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceActionButton
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceLifecycle
 import com.tiagohenriques.project.timermasterlab.ui.groupRace.GroupRaceBoard
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalWindowSize
 import com.tiagohenriques.project.timermasterlab.ui.responsive.WindowSize
-import com.tiagohenriques.project.timermasterlab.ui.utils.Utils.Companion.formatLiveDuration
 
 @Composable
 fun BeginGroupRaceScreen(navController: NavHostController) {
@@ -62,49 +52,19 @@ fun BeginGroupRaceScreen(navController: NavHostController) {
                 ),
             verticalArrangement = Arrangement.spacedBy(if (split) 10.dp else 2.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val metrics = LocalUiMetrics.current
-                Icon(
-                    Icons.Default.Timer,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(metrics.icon),
-                )
-                Text(
-                    text = formatLiveDuration(sessionTime),
-                    style = metrics.clock,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f),
-                )
-                LiveRaceActionButton(
-                    label = when {
-                        uiState.isSaving || uiState.resettingStart -> "Saving"
-                        uiState.saveError -> "Retry save"
-                        uiState.hasEnded -> "Done"
-                        else -> "End race"
-                    },
-                    containerColor = if (uiState.hasEnded) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        Color(0xFFB63F3A)
-                    },
-                    onClick = {
-                        if (uiState.saveError) viewModel.abortTrial()
-                        else if (!uiState.hasEnded) showAbortConfirm = true
-                        else navController.navigateUp()
-                    },
-                    enabled = !uiState.isSaving && !uiState.resettingStart && (uiState.hasEnded || uiState.draft.isNotEmpty()),
-                    contentColor = if (uiState.hasEnded) {
-                        MaterialTheme.colorScheme.onPrimary
-                    } else {
-                        Color.White
-                    },
-                )
-            }
+            RaceClockHeader(
+                sessionTime = sessionTime,
+                hasEnded = uiState.hasEnded,
+                isSaving = uiState.isSaving || uiState.resettingStart,
+                saveError = uiState.saveError,
+                canAbort = uiState.draft.isNotEmpty(),
+                groupRace = true,
+                onAbortOrDone = {
+                    if (uiState.saveError) viewModel.abortTrial()
+                    else if (!uiState.hasEnded) showAbortConfirm = true
+                    else navController.navigateUp()
+                },
+            )
             if (uiState.saveError) {
                 Text("Could not save the session. Retry before leaving.", color = MaterialTheme.colorScheme.error)
             }
