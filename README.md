@@ -54,6 +54,8 @@ If you select **End race**, all running timers stop at the same moment. Already 
 
 The app requires **Android 11 (API 30) or newer**. If an APK is available, download it from the repository's [Releases](https://github.com/Tiago-Henriques-tvh/TimerMasterLab/releases) page and install it on your device. You can also build a debug APK from source below.
 
+Android updates preserve app data only if the new APK has the same application ID, the same signing key, and a version code at least as high as the installed app. **Old GitHub release APKs were signed with an ephemeral debug key.** Unless that exact key was retained, replacing them with the new permanent release key requires uninstalling once, which deletes local data. Back up or export any needed data beforehand. After installing the first permanently signed release, future releases signed with the same key can be installed as updates.
+
 ## Build from source
 
 ### Requirements
@@ -85,6 +87,25 @@ gradlew.bat :app:assembleDebug
 
 The debug APK is written to `app/build/outputs/apk/debug/`.
 
+### Signing release updates
+
+Release APKs require a permanent signing key. Generate one **once**, outside the repository, using an interactive prompt:
+
+```bash
+keytool -genkeypair -v -keystore "$HOME/timermasterlab-release.jks" -alias timermasterlab -keyalg RSA -keysize 3072 -validity 10000
+```
+
+Store the keystore and both passwords securely and back them up. Never commit them or replace the key between releases: losing it prevents updates of installed releases. Configure these environment variables locally before running `bash gradlew :app:assembleRelease`:
+
+- `RELEASE_STORE_FILE`: absolute path to the keystore
+- `RELEASE_STORE_PASSWORD`: keystore password
+- `RELEASE_KEY_ALIAS`: key alias (`timermasterlab` in the example)
+- `RELEASE_KEY_PASSWORD`: key password
+
+For GitHub Actions, add repository secrets under **Settings → Secrets and variables → Actions** named `RELEASE_KEYSTORE_BASE64` (the base64-encoded keystore), `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, and `RELEASE_KEY_PASSWORD`. On Linux, obtain the keystore value with `base64 -w 0 "$HOME/timermasterlab-release.jks"` and paste it into the secret without publishing it elsewhere. Use the same keystore for every release and keep its backup outside GitHub. The workflow fails rather than falling back to a temporary debug key if the secrets are missing.
+
+Before each release, increase `versionCode` in `app/build.gradle.kts` and update `versionName` to match the release tag. Uploading a new APK without increasing the version code makes it harder to distinguish versions and may prevent an update.
+
 ### Tests
 
 Run local unit tests:
@@ -109,7 +130,7 @@ On Windows, use `gradlew.bat` in place of `bash gradlew`.
 - DataStore for preferences
 - Gradle and the Android Gradle Plugin
 
-The current Gradle settings include the Android `app` module. Release APKs are configured to use the debug signing configuration; use your own signing setup before distributing production builds.
+The current Gradle settings include the Android `app` module. Debug builds use the local debug key; release builds use the separately configured permanent signing key.
 
 ## Data and privacy
 

@@ -36,8 +36,8 @@ android {
         applicationId = "com.tiagohenriques.project.timermasterlab"
         minSdk = 30
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.2.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -46,10 +46,32 @@ android {
         unitTests.isReturnDefaultValues = true
     }
 
+    val releaseStoreFile = providers.environmentVariable("RELEASE_STORE_FILE")
+    val releaseStorePassword = providers.environmentVariable("RELEASE_STORE_PASSWORD")
+    val releaseKeyAlias = providers.environmentVariable("RELEASE_KEY_ALIAS")
+    val releaseKeyPassword = providers.environmentVariable("RELEASE_KEY_PASSWORD")
+    val releaseSigningConfigured = listOf(
+        releaseStoreFile,
+        releaseStorePassword,
+        releaseKeyAlias,
+        releaseKeyPassword,
+    ).all { !it.orNull.isNullOrBlank() }
+
+    signingConfigs {
+        create("release") {
+            if (releaseSigningConfigured) {
+                storeFile = file(releaseStoreFile.get())
+                storePassword = releaseStorePassword.get()
+                keyAlias = releaseKeyAlias.get()
+                keyPassword = releaseKeyPassword.get()
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -65,6 +87,17 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+
+    tasks.configureEach {
+        if (name == "validateSigningRelease" || name == "packageRelease" || name == "signReleaseBundle") {
+            doFirst {
+                check(releaseSigningConfigured) {
+                    "Release signing requires RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, " +
+                        "RELEASE_KEY_ALIAS and RELEASE_KEY_PASSWORD. See README.md."
+                }
+            }
+        }
     }
 }
 
