@@ -33,7 +33,7 @@ Shared time trials require internet on every phone. The creating phone's saved t
 
 To configure a build:
 
-1. Create a Firebase project, register the Android app `com.tiagohenriques.project.timermasterlab`, and place its `google-services.json` in `app/` (it is ignored by Git).
+1. Register the Android app `com.tiagohenriques.project.timermasterlab` in the Firebase project and place its `google-services.json` in `app/`. This configuration is tracked in Git; protect the project with Firebase security rules and appropriate API key restrictions.
 2. Enable **Anonymous** sign-in in Firebase Authentication and create a Realtime Database. Ensure `google-services.json` includes its database URL; download it again after creating the database if needed.
 3. Publish the contents of `firebase.database.rules.json` as the Realtime Database rules. They deny listing sessions and require Firebase authentication plus the full random session code. Anyone who knows a code can read, alter, or delete that session; anonymous authentication alone does not prevent abuse or protect Firebase quotas. Restrict distribution and consider Firebase App Check before public release.
 4. Rebuild and install the configured app on each phone. Without the configuration file, local races still work but shared sessions cannot connect.

@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "988155691445",
+    "firebase_url": "https://timer-master-lab-default-rtdb.europe-west1.firebasedatabase.app",
+    "project_id": "timer-master-lab",
+    "storage_bucket": "timer-master-lab.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:988155691445:android:b2228f94f711ebdd1c59fc",
+        "android_client_info": {
+          "package_name": "com.tiagohenriques.project.timermasterlab"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCzmrD5gDMXbdVmetEUeSttlz5ufWitulc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
