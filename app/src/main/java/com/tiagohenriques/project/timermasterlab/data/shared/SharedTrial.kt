@@ -28,9 +28,23 @@ data class SharedTrial(
     val ended: Boolean = false,
     val endedEarly: Boolean = false,
     val athletes: List<SharedAthlete>,
-)
+    val raceType: String? = null,
+) {
+    val isGroupRace: Boolean get() = raceType == GROUP_RACE
 
-enum class SharedAction { START, STOP, IGNORE, RESET, END }
+    fun requireRaceType(groupRace: Boolean) {
+        require(raceType == null || raceType == GROUP_RACE) { "Unsupported shared race type." }
+        require(isGroupRace == groupRace) {
+            if (groupRace) "This code belongs to a time trial." else "This code belongs to a group race."
+        }
+    }
+
+    companion object {
+        const val GROUP_RACE = "group"
+    }
+}
+
+enum class SharedAction { START, STOP, IGNORE, RESET, START_GROUP, RESET_GROUP, END }
 
 fun SharedTrial.applyAction(action: SharedAction, athleteKey: String?, now: Long): SharedTrial {
     require(!ended) { "The race has already ended." }
@@ -51,6 +65,27 @@ fun SharedTrial.applyAction(action: SharedAction, athleteKey: String?, now: Long
         )
     }
 
+    if (action == SharedAction.START_GROUP || action == SharedAction.RESET_GROUP) {
+        requireRaceType(groupRace = true)
+        val group = requireNotNull(athleteKey?.toIntOrNull()) { "Invalid group." }
+        val members = athletes.filter { it.startOrder == group }
+        require(members.isNotEmpty()) { "Group not found." }
+        if (action == SharedAction.START_GROUP) {
+            require(members.all { !it.ignored && it.startedAt == null }) { "Group has already started." }
+        } else {
+            require(members.all { it.startedAt != null && it.duration == null }) {
+                "The group start cannot be cancelled after an athlete has finished."
+            }
+        }
+        return copy(athletes = athletes.map {
+            if (it.startOrder != group) it
+            else it.copy(startedAt = if (action == SharedAction.START_GROUP) now else null)
+        })
+    }
+
+    if (action == SharedAction.START || action == SharedAction.RESET || action == SharedAction.IGNORE) {
+        requireRaceType(groupRace = false)
+    }
     val index = athletes.indexOfFirst { it.key == athleteKey }
     require(index >= 0) { "Athlete not found." }
     val athlete = athletes[index]
@@ -73,7 +108,7 @@ fun SharedTrial.applyAction(action: SharedAction, athleteKey: String?, now: Long
             require(athlete.startedAt != null && athlete.duration == null) { "Athlete is not running." }
             athlete.copy(startedAt = null)
         }
-        SharedAction.END -> error("Handled above")
+        SharedAction.END, SharedAction.START_GROUP, SharedAction.RESET_GROUP -> error("Handled above")
     }
     val next = athletes.toMutableList().apply { set(index, updated) }
     return copy(athletes = next, ended = next.all { it.ignored || it.duration != null })

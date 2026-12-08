@@ -154,13 +154,14 @@ fun BeginTimeTrialScreen(navController: NavHostController) {
 }
 
 @Composable
-private fun RaceClockHeader(
+internal fun RaceClockHeader(
     sessionTime: Long,
     hasEnded: Boolean,
     isSaving: Boolean,
     saveError: Boolean,
     canAbort: Boolean,
     onAbortOrDone: () -> Unit,
+    actionEnabled: Boolean = true,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -193,7 +194,7 @@ private fun RaceClockHeader(
                 Color(0xFFB63F3A)
             },
             onClick = onAbortOrDone,
-            enabled = !isSaving && (hasEnded || canAbort),
+            enabled = actionEnabled && !isSaving && (hasEnded || canAbort),
             contentColor = if (hasEnded) {
                 MaterialTheme.colorScheme.onPrimary
             } else {

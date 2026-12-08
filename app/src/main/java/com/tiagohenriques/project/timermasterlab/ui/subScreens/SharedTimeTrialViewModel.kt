@@ -10,6 +10,7 @@ import com.tiagohenriques.project.timermasterlab.data.shared.FirebaseConnection
 import com.tiagohenriques.project.timermasterlab.data.shared.FirebaseSharedTrials
 import com.tiagohenriques.project.timermasterlab.data.shared.SharedAction
 import com.tiagohenriques.project.timermasterlab.data.shared.SharedAthlete
+import com.tiagohenriques.project.timermasterlab.data.shared.SharedCodeCollisionException
 import com.tiagohenriques.project.timermasterlab.data.shared.SharedTrial
 import com.tiagohenriques.project.timermasterlab.logging.AppLogger
 import kotlinx.coroutines.CancellationException
@@ -31,6 +32,8 @@ data class SharedTimeTrialState(
     val error: String? = null,
     val recoveryCode: String? = null,
     val watching: Boolean = false,
+    val saving: Boolean = false,
+    val saveError: String? = null,
 )
 
 class SharedTimeTrialViewModel(
@@ -44,6 +47,7 @@ class SharedTimeTrialViewModel(
     private var watchJob: Job? = null
     private var connectionJob: Job? = null
     private var saving = false
+    private var groupRace = false
 
     init {
         reconnect()
@@ -85,13 +89,14 @@ class SharedTimeTrialViewModel(
         return System.currentTimeMillis() + offset
     }
 
-    fun create() {
+    fun create(groupRace: Boolean = false) {
         val now = currentTime() ?: return
         runOperation {
             val known = athletes.getAllAthletesOnce().associateBy { it.id }
-            val list = startList.getTimeTrialStartList().first()
+            val list = if (groupRace) startList.getGroupRaceStartList().first() else startList.getTimeTrialStartList().first()
             val trial = SharedTrial(
                 createdAt = now,
+                raceType = if (groupRace) SharedTrial.GROUP_RACE else null,
                 athletes = list.map { entry ->
                     val athlete = requireNotNull(known[entry.athleteId]) { "An athlete in the start list is missing." }
                     SharedAthlete(
@@ -105,30 +110,46 @@ class SharedTimeTrialViewModel(
                     )
                 }.sortedBy { it.startOrder },
             )
-            val code = shared.newCode()
-            _state.update { it.copy(recoveryCode = code) }
-            shared.create(code, trial)
-            _state.update { it.copy(recoveryCode = null) }
-            watch(code)
+            require(trial.athletes.isNotEmpty()) { "Add athletes to the ${if (groupRace) "group race" else "time-trial"} start list first." }
+            repeat(5) {
+                val code = shared.newCode()
+                _state.update { it.copy(recoveryCode = code) }
+                try {
+                    shared.create(code, trial)
+                } catch (_: SharedCodeCollisionException) {
+                    _state.update { it.copy(recoveryCode = null) }
+                    return@repeat
+                }
+                _state.update { it.copy(recoveryCode = null) }
+                this@SharedTimeTrialViewModel.groupRace = groupRace
+                watch(code)
+                return@runOperation
+            }
+            throw IllegalStateException("Could not find an available session code. Please try again.")
         }
     }
 
-    fun join(input: String) {
+    fun join(input: String, groupRace: Boolean = false) {
         if (currentTime() == null) return
-        val code = input.trim().lowercase()
+        val code = FirebaseSharedTrials.normalizeCode(input)
         runOperation {
             FirebaseSharedTrials.requireValidCode(code)
-            requireNotNull(shared.read(code)) { "Session not found. Check the code." }
+            requireNotNull(shared.read(code)) { "Session not found. Check the code." }.requireRaceType(groupRace)
+            this@SharedTimeTrialViewModel.groupRace = groupRace
             watch(code)
         }
     }
 
-    private fun watch(code: String) {
+    private fun watch(code: String, retainTrial: Boolean = false) {
         watchJob?.cancel()
-        _state.update { it.copy(code = code, trial = null, saved = false, watching = false) }
+        _state.update {
+            if (retainTrial) it.copy(watching = false, error = null)
+            else it.copy(code = code, trial = null, saved = false, watching = false, saveError = null)
+        }
         watchJob = viewModelScope.launch {
             try {
                 shared.observe(code).collect { trial ->
+                    trial?.requireRaceType(groupRace)
                     _state.update {
                         it.copy(trial = trial, watching = trial != null, error = if (trial == null) "This shared session was deleted." else null)
                     }
@@ -143,9 +164,15 @@ class SharedTimeTrialViewModel(
         }
     }
 
+    fun retryWatching() {
+        val code = _state.value.code ?: return
+        watch(code, retainTrial = true)
+    }
+
     private suspend fun save(code: String, trial: SharedTrial) {
         if (saving) return
         saving = true
+        _state.update { it.copy(saving = true, saveError = null) }
         try {
             sessions.saveSharedTrial(code, trial)
             _state.update { it.copy(saved = true) }
@@ -153,9 +180,10 @@ class SharedTimeTrialViewModel(
             throw e
         } catch (e: Exception) {
             AppLogger.e("SharedTimeTrial", "Could not save shared session locally", e)
-            _state.update { it.copy(error = "Could not save results on this phone. Rejoin this session to retry.") }
+            _state.update { it.copy(saveError = "Could not save results on this phone. Retry saving.") }
         } finally {
             saving = false
+            _state.update { it.copy(saving = false) }
         }
     }
 
@@ -166,7 +194,7 @@ class SharedTimeTrialViewModel(
         }
         val now = currentTime() ?: return
         val code = _state.value.code ?: return
-        runOperation { shared.act(code, action, key, now) }
+        runOperation { shared.act(code, action, key, now, groupRace) }
     }
 
     fun retrySave() {
@@ -199,16 +227,30 @@ fun SharedTrial.toDraft(): List<DraftTimeTrialItem> {
         .sortedWith(compareBy<SharedAthlete> { it.startedAt }.thenBy { it.startOrder })
         .mapIndexed { index, item -> item.key to index }.toMap()
     return athletes.mapIndexed { index, item ->
-    val id = index.toLong() + 1
-    DraftTimeTrialItem(
-        athlete = item.asAthlete(id),
-        result = item.startedAt?.let {
-            SessionResult(0L, id, item.startOrder, item.distanceMeters, it, item.duration)
-        },
-        startOrder = item.startOrder,
-        distance = item.distanceMeters.toFloat(),
-        isIgnored = item.ignored,
-        actualStartOrder = startedOrder[item.key],
-    )
+        val id = index.toLong() + 1
+        DraftTimeTrialItem(
+            athlete = item.asAthlete(id),
+            result = item.startedAt?.let {
+                SessionResult(0L, id, item.startOrder, item.distanceMeters, it, item.duration)
+            },
+            startOrder = item.startOrder,
+            distance = item.distanceMeters.toFloat(),
+            isIgnored = item.ignored,
+            actualStartOrder = startedOrder[item.key],
+        )
     }
 }
+
+fun SharedTrial.toGroupDraft(): List<DraftGroupRaceItem> =
+    athletes.mapIndexedNotNull { index, item ->
+        if (item.ignored) return@mapIndexedNotNull null
+        val id = index.toLong() + 1
+        DraftGroupRaceItem(
+            athlete = item.asAthlete(id),
+            result = item.startedAt?.let {
+                SessionResult(0L, id, item.startOrder, item.distanceMeters, it, item.duration)
+            },
+            startOrder = item.startOrder,
+            distance = item.distanceMeters.toFloat(),
+        )
+    }

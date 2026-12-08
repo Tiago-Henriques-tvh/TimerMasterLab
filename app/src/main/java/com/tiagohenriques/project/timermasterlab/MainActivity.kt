@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
                         TimerMasterLabAppScreens.BeginTimeTrial.name,
                         TimerMasterLabAppScreens.SharedTimeTrial.name,
                         TimerMasterLabAppScreens.BeginGroupRace.name,
+                        TimerMasterLabAppScreens.SharedGroupRace.name,
                     )
                     val isStartListScreen = backStackEntry?.destination?.route
                         ?.startsWith("${TimerMasterLabAppScreens.StartList.name}/") == true

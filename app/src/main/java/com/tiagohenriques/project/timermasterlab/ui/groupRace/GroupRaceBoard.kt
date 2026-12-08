@@ -66,6 +66,7 @@ fun GroupRaceBoard(
     modifier: Modifier = Modifier,
     onCancelStart: (Int) -> Unit = {},
     raceEndedEarly: Boolean = false,
+    controlsEnabled: Boolean = true,
 ) {
     val metrics = LocalUiMetrics.current
     val grouped = draft.sortedBy { it.startOrder }.groupBy { it.startOrder }
@@ -91,6 +92,7 @@ fun GroupRaceBoard(
                 onStop = onStop,
                 onCancelStart = onCancelStart,
                 raceEndedEarly = raceEndedEarly,
+                controlsEnabled = controlsEnabled,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             GroupRacePane(
@@ -103,6 +105,7 @@ fun GroupRaceBoard(
                 onStop = onStop,
                 onCancelStart = onCancelStart,
                 raceEndedEarly = raceEndedEarly,
+                controlsEnabled = controlsEnabled,
                 modifier = Modifier.weight(1.1f).fillMaxHeight(),
             )
         }
@@ -119,6 +122,7 @@ fun GroupRaceBoard(
                 onStop = onStop,
                 onCancelStart = onCancelStart,
                 raceEndedEarly = raceEndedEarly,
+                controlsEnabled = controlsEnabled,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
             GroupRacePane(
@@ -131,6 +135,7 @@ fun GroupRaceBoard(
                 onStop = onStop,
                 onCancelStart = onCancelStart,
                 raceEndedEarly = raceEndedEarly,
+                controlsEnabled = controlsEnabled,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
         }
@@ -147,6 +152,7 @@ private fun GroupRacePane(
     onStop: (DraftGroupRaceItem) -> Unit,
     onCancelStart: (Int) -> Unit,
     raceEndedEarly: Boolean,
+    controlsEnabled: Boolean,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
 ) {
@@ -216,6 +222,7 @@ private fun GroupRacePane(
                     onStop = { onStop(row.item) },
                     onCancelStart = { onCancelStart(row.item.startOrder) },
                     raceEndedEarly = raceEndedEarly,
+                    controlsEnabled = controlsEnabled,
                 )
             }
         }
@@ -231,6 +238,7 @@ private fun GroupRaceAthleteRow(
     onStop: () -> Unit,
     onCancelStart: () -> Unit,
     raceEndedEarly: Boolean,
+    controlsEnabled: Boolean,
 ) {
     val metrics = LocalUiMetrics.current
     val item = row.item
@@ -259,7 +267,7 @@ private fun GroupRaceAthleteRow(
                 !isStartQueue && running -> onStop()
             }
         },
-        enabled = (isStartQueue && row.isGroupLeader) || (!isStartQueue && running),
+        enabled = controlsEnabled && ((isStartQueue && row.isGroupLeader) || (!isStartQueue && running)),
         interactionSource = interaction,
         modifier = Modifier
             .fillMaxWidth()
@@ -299,7 +307,7 @@ private fun GroupRaceAthleteRow(
             }
 
             if (row.canCancelGroup) {
-                IconButton(onClick = onCancelStart, modifier = Modifier.size(48.dp)) {
+                IconButton(onClick = onCancelStart, enabled = controlsEnabled, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Cancel start for group ${item.startOrder}",
@@ -317,6 +325,7 @@ private fun GroupRaceAthleteRow(
                         label = "Start group",
                         containerColor = liveRaceStartColor,
                         onClick = onStart,
+                        enabled = controlsEnabled,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     isStartQueue -> StatusSlot(text = "Group start")
@@ -324,6 +333,7 @@ private fun GroupRaceAthleteRow(
                         label = "Stop",
                         containerColor = Color(0xFFB63F3A),
                         onClick = onStop,
+                        enabled = controlsEnabled,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     finished -> StatusSlot(text = if (raceEndedEarly) "Recorded" else "Finished", isFinished = true)

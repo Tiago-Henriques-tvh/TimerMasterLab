@@ -17,10 +17,13 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.security.SecureRandom
+import java.util.Locale
 
 data class FirebaseConnection(val connected: Boolean = false, val clockOffsetMillis: Long? = null)
 
 class SharedRequestException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+class SharedCodeCollisionException : Exception("Session code already exists.")
 
 class FirebaseSharedTrials {
     private val gson = Gson()
@@ -89,24 +92,28 @@ class FirebaseSharedTrials {
     }
 
     fun newCode(): String {
-        val bytes = ByteArray(16)
-        SecureRandom().nextBytes(bytes)
-        return bytes.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        val random = SecureRandom()
+        val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+        var code: String
+        do {
+            code = CharArray(8) { alphabet[random.nextInt(alphabet.length)] }.concatToString()
+        } while (code.none { it in 'A'..'Z' } || code.none { it in '0'..'9' })
+        return code
     }
 
     suspend fun create(code: String, trial: SharedTrial) {
         require(trial.athletes.isNotEmpty()) { "Add athletes to the time-trial start list first." }
         val (existing, etag) = getWithEtag(code)
-        require(existing == null) { "Session code already exists. Try again." }
-        if (!putIfUnchanged(code, etag, trial)) throw SharedRequestException("Session code already exists. Try again.")
+        if (existing != null || !putIfUnchanged(code, etag, trial)) throw SharedCodeCollisionException()
     }
 
     suspend fun read(code: String): SharedTrial? = getWithEtag(code).first
 
-    suspend fun act(code: String, action: SharedAction, athleteKey: String?, tapTime: Long) {
+    suspend fun act(code: String, action: SharedAction, athleteKey: String?, tapTime: Long, groupRace: Boolean = false) {
         repeat(5) {
             val (current, etag) = getWithEtag(code)
             val trial = current ?: throw SharedRequestException("Shared session no longer exists.")
+            trial.requireRaceType(groupRace)
             val next = trial.applyAction(action, athleteKey, tapTime)
             if (putIfUnchanged(code, etag, next)) return
         }
@@ -176,8 +183,15 @@ class FirebaseSharedTrials {
     }
 
     companion object {
+        fun normalizeCode(input: String): String {
+            val trimmed = input.trim()
+            return if (trimmed.length == 32) trimmed.lowercase(Locale.ROOT) else trimmed.uppercase(Locale.ROOT)
+        }
+
         fun requireValidCode(code: String) {
-            require(code.matches(Regex("[0-9a-f]{32}"))) { "Enter a valid 32-character session code." }
+            require(code.matches(Regex("[A-Z0-9]{8}")) || code.matches(Regex("[0-9a-f]{32}"))) {
+                "Enter a valid 8-character session code, or a previous 32-character code."
+            }
         }
     }
 }
