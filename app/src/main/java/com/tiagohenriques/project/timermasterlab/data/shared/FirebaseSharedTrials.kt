@@ -1,0 +1,183 @@
+package com.tiagohenriques.project.timermasterlab.data.shared
+
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ValueEventListener
+import com.google.gson.Gson
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.security.SecureRandom
+
+data class FirebaseConnection(val connected: Boolean = false, val clockOffsetMillis: Long? = null)
+
+class SharedRequestException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+class FirebaseSharedTrials {
+    private val gson = Gson()
+
+    private fun app(): FirebaseApp = try {
+        FirebaseApp.getInstance()
+    } catch (e: IllegalStateException) {
+        throw SharedRequestException("Firebase is not configured in this build.", e)
+    }
+
+    private fun database(): FirebaseDatabase = FirebaseDatabase.getInstance(app())
+
+    suspend fun authenticate() {
+        val auth = FirebaseAuth.getInstance(app())
+        if (auth.currentUser == null) auth.signInAnonymously().await()
+    }
+
+    fun connection(): Flow<FirebaseConnection> = callbackFlow {
+        val db = database()
+        var connected = false
+        var offset: Long? = null
+        val connectedRef = db.getReference(".info/connected")
+        val offsetRef = db.getReference(".info/serverTimeOffset")
+        val offsetListener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                offset = snapshot.getValue(Long::class.java)
+                trySend(FirebaseConnection(connected, offset))
+            }
+            override fun onCancelled(error: DatabaseError) { close(error.toException()) }
+        }
+        val connectionListener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                connected = snapshot.getValue(Boolean::class.java) == true
+                offset = null
+                if (connected) {
+                    offsetRef.removeEventListener(offsetListener)
+                    offsetRef.addValueEventListener(offsetListener)
+                }
+                trySend(FirebaseConnection(connected, offset))
+            }
+            override fun onCancelled(error: DatabaseError) { close(error.toException()) }
+        }
+        connectedRef.addValueEventListener(connectionListener)
+        awaitClose {
+            connectedRef.removeEventListener(connectionListener)
+            offsetRef.removeEventListener(offsetListener)
+        }
+    }
+
+    fun observe(code: String): Flow<SharedTrial?> = callbackFlow {
+        requireValidCode(code)
+        val reference = database().getReference("sharedTrials/$code")
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                try {
+                    val json = gson.toJson(snapshot.value)
+                    trySend(if (snapshot.exists()) gson.fromJson(json, SharedTrial::class.java) else null)
+                } catch (e: RuntimeException) {
+                    close(SharedRequestException("Could not read the shared session.", e))
+                }
+            }
+            override fun onCancelled(error: DatabaseError) { close(error.toException()) }
+        }
+        reference.addValueEventListener(listener)
+        awaitClose { reference.removeEventListener(listener) }
+    }
+
+    fun newCode(): String {
+        val bytes = ByteArray(16)
+        SecureRandom().nextBytes(bytes)
+        return bytes.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    }
+
+    suspend fun create(code: String, trial: SharedTrial) {
+        require(trial.athletes.isNotEmpty()) { "Add athletes to the time-trial start list first." }
+        val (existing, etag) = getWithEtag(code)
+        require(existing == null) { "Session code already exists. Try again." }
+        if (!putIfUnchanged(code, etag, trial)) throw SharedRequestException("Session code already exists. Try again.")
+    }
+
+    suspend fun read(code: String): SharedTrial? = getWithEtag(code).first
+
+    suspend fun act(code: String, action: SharedAction, athleteKey: String?, tapTime: Long) {
+        repeat(5) {
+            val (current, etag) = getWithEtag(code)
+            val trial = current ?: throw SharedRequestException("Shared session no longer exists.")
+            val next = trial.applyAction(action, athleteKey, tapTime)
+            if (putIfUnchanged(code, etag, next)) return
+        }
+        throw SharedRequestException("The race changed on another phone. Please try again.")
+    }
+
+    suspend fun delete(code: String) {
+        val (_, etag) = getWithEtag(code)
+        if (!putIfUnchanged(code, etag, null)) {
+            throw SharedRequestException("The shared session changed. Please try deleting it again.")
+        }
+    }
+
+    private suspend fun getWithEtag(code: String): Pair<SharedTrial?, String> {
+        val response = request(code, "GET", headers = mapOf("X-Firebase-ETag" to "true"))
+        if (response.status != 200) throw SharedRequestException("Firebase read failed (${response.status}).")
+        val etag = response.etag ?: throw SharedRequestException("Firebase did not return a version for the session.")
+        return gson.fromJson(response.body, SharedTrial::class.java) to etag
+    }
+
+    private suspend fun putIfUnchanged(code: String, etag: String, trial: SharedTrial?): Boolean {
+        val response = request(code, "PUT", gson.toJson(trial), mapOf("if-match" to etag))
+        if (response.status == 412) return false
+        if (response.status !in 200..299) throw SharedRequestException("Firebase update failed (${response.status}).")
+        return true
+    }
+
+    private data class Response(val status: Int, val body: String, val etag: String?)
+
+    private suspend fun request(
+        code: String,
+        method: String,
+        body: String? = null,
+        headers: Map<String, String> = emptyMap(),
+    ): Response = withContext(Dispatchers.IO) {
+        requireValidCode(code)
+        val user = FirebaseAuth.getInstance(app()).currentUser
+            ?: throw SharedRequestException("Not signed in to Firebase.")
+        val token = user.getIdToken(false).await().token
+            ?: throw SharedRequestException("Could not authenticate with Firebase.")
+        val databaseUrl = app().options.databaseUrl
+            ?: throw SharedRequestException("Firebase Realtime Database URL is missing.")
+        val url = URL("${databaseUrl.trimEnd('/')}/sharedTrials/$code.json?auth=${URLEncoder.encode(token, "UTF-8")}")
+        require(url.protocol == "https") { "Firebase database must use HTTPS." }
+        val connection = url.openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = method
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 10_000
+            connection.instanceFollowRedirects = false
+            headers.forEach { (key, value) -> connection.setRequestProperty(key, value) }
+            if (body != null) {
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            Response(status, stream?.bufferedReader()?.use { it.readText() }.orEmpty(), connection.getHeaderField("ETag"))
+        } catch (_: java.io.IOException) {
+            throw SharedRequestException(
+                "Connection lost. The action may have reached Firebase; reconnect and check the race before retrying.",
+            )
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    companion object {
+        fun requireValidCode(code: String) {
+            require(code.matches(Regex("[0-9a-f]{32}"))) { "Enter a valid 32-character session code." }
+        }
+    }
+}
