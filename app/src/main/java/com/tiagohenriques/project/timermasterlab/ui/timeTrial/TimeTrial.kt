@@ -7,10 +7,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -38,7 +36,6 @@ import com.tiagohenriques.project.timermasterlab.data.models.Type
 import com.tiagohenriques.project.timermasterlab.navigation.TimerMasterLabAppScreens
 import com.tiagohenriques.project.timermasterlab.ui.components.HeaderCard
 import com.tiagohenriques.project.timermasterlab.ui.components.ScreenCard
-import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalWindowSize
 import com.tiagohenriques.project.timermasterlab.ui.responsive.WindowSize
 import com.tiagohenriques.project.timermasterlab.ui.theme.TimerMasterLabTheme
@@ -47,21 +44,25 @@ data class TimeTrialScreen(
     val title: String,
     val route: String,
     val icon: ImageVector,
+    val description: String,
 )
 
 val timeTrialScreensList = listOf(
     TimeTrialScreen(
         title = "Start List",
+        description = "Prepare athletes and distances",
         icon = Icons.AutoMirrored.Filled.Grading,
         route = "${TimerMasterLabAppScreens.StartList.name}/${Type.fromTypeToString(Type.TIME_TRIAL)}",
     ),
     TimeTrialScreen(
         title = "Begin Time Trial",
+        description = "Start and time athletes individually",
         icon = Icons.Default.SkipNext,
         route = TimerMasterLabAppScreens.BeginTimeTrial.name,
     ),
     TimeTrialScreen(
         title = "Session Results",
+        description = "Review and share recorded times",
         icon = Icons.Default.Analytics,
         route = TimerMasterLabAppScreens.SessionResults.name,
     ),
@@ -77,8 +78,6 @@ fun TimeTrial(navController: NavHostController) {
         WindowSize.WidthClass.Medium -> 24.dp
         WindowSize.WidthClass.Expanded -> 32.dp
     }
-
-    val itemHeight = LocalUiMetrics.current.menuRowHeight
 
     val visible = remember { mutableStateListOf<Boolean>() }
     LaunchedEffect(Unit) {
@@ -96,21 +95,6 @@ fun TimeTrial(navController: NavHostController) {
             .padding(horizontal = horizontalPadding)
             .padding(vertical = 16.dp)
     ) {
-        HeaderCard(
-            title = "Time Trial",
-            subtitle = "Individual starts. Every second counts.",
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Text(
-            text = "Actions",
-            style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
-            color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 6.dp)
-        )
-
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
@@ -118,6 +102,20 @@ fun TimeTrial(navController: NavHostController) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(bottom = 12.dp, top = 4.dp)
         ) {
+            item {
+                HeaderCard(
+                    title = "Time Trial",
+                    subtitle = "Individual starts. Every second counts.",
+                )
+            }
+            item {
+                Text(
+                    text = "Your race",
+                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                )
+            }
             items(
                 items = timeTrialScreensList,
                 key = { it.route }
@@ -132,6 +130,7 @@ fun TimeTrial(navController: NavHostController) {
                 ) {
                     ScreenCard(
                         title = screen.title,
+                        description = screen.description,
                         icon = screen.icon,
                         onClick = {
                             if (screen.route == TimerMasterLabAppScreens.BeginTimeTrial.name) {
@@ -143,7 +142,6 @@ fun TimeTrial(navController: NavHostController) {
                         accentIndex = index,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(itemHeight)
                             .padding(horizontal = 2.dp)
                     )
                 }

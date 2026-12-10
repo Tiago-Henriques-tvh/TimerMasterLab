@@ -11,7 +11,7 @@ Prepare a start list, start and stop athletes as they race, and share the result
 - **Start lists:** add, edit, reorder, and remove athletes; set distances and start or group numbers.
 - **Reuse and share lists:** copy a start list from the other race mode, import or share it as JSON, or export it as a PDF.
 - **Results:** review sessions, rank recorded times, group results by age, gender, category, or distance, and share a PDF.
-- **Make it yours:** switch between light and dark backgrounds with teal, slate, and golden-yellow accents, and enable or disable diagnostic file logging in Settings.
+- **Make it yours:** switch between light and dark themes with mint, charcoal, and warm accents, and enable or disable diagnostic file logging in Settings.
 
 ## Run a session
 

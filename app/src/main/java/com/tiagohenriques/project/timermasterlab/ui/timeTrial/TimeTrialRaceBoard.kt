@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceActionButton
+import com.tiagohenriques.project.timermasterlab.ui.components.LiveRacePaneHeader
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceStatus
 import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusColor
 import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusContentColor
@@ -230,24 +231,7 @@ private fun RacePane(
     val metrics = LocalUiMetrics.current
     val paneGap = 8.dp
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(paneGap)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = count.toString(),
-                style = metrics.label,
-                color = liveRaceStatusColor(status),
-            )
-        }
+        LiveRacePaneHeader(title = title, count = count, status = status)
         LazyColumn(
             modifier = Modifier
                 .weight(1f)

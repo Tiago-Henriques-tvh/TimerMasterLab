@@ -7,10 +7,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -39,7 +37,6 @@ import com.tiagohenriques.project.timermasterlab.data.models.Type
 import com.tiagohenriques.project.timermasterlab.navigation.TimerMasterLabAppScreens
 import com.tiagohenriques.project.timermasterlab.ui.components.HeaderCard
 import com.tiagohenriques.project.timermasterlab.ui.components.ScreenCard
-import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalWindowSize
 import com.tiagohenriques.project.timermasterlab.ui.responsive.WindowSize
 import com.tiagohenriques.project.timermasterlab.ui.theme.TimerMasterLabTheme
@@ -48,21 +45,25 @@ data class GroupRaceScreen(
     val title: String,
     val route: String,
     val icon: ImageVector,
+    val description: String,
 )
 
 val groupRaceScreensList = listOf(
     GroupRaceScreen(
         title = "Start List",
+        description = "Prepare groups and distances",
         icon = Icons.AutoMirrored.Filled.Grading,
         route = "${TimerMasterLabAppScreens.StartList.name}/${Type.fromTypeToString(Type.GROUP_RACE)}",
     ),
     GroupRaceScreen(
         title = "Begin Group Race",
+        description = "Start groups and time each athlete",
         icon = Icons.Default.SkipNext,
         route = TimerMasterLabAppScreens.BeginGroupRace.name,
     ),
     GroupRaceScreen(
         title = "Session Results",
+        description = "Review and share recorded times",
         icon = Icons.Default.Analytics,
         route = TimerMasterLabAppScreens.SessionResults.name,
     ),
@@ -78,8 +79,6 @@ fun GroupRace(navController: NavHostController) {
         WindowSize.WidthClass.Medium -> 24.dp
         WindowSize.WidthClass.Expanded -> 32.dp
     }
-
-    val itemHeight = LocalUiMetrics.current.menuRowHeight
 
     val visible = remember { mutableStateListOf<Boolean>() }
     LaunchedEffect(Unit) {
@@ -97,22 +96,6 @@ fun GroupRace(navController: NavHostController) {
             .padding(horizontal = horizontalPadding)
             .padding(vertical = 16.dp)
     ) {
-        HeaderCard(
-            title = "Group Race",
-            subtitle = "Start together. Time every athlete.",
-            groupRace = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Text(
-            text = "Actions",
-            style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
-            color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 6.dp)
-        )
-
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
@@ -120,6 +103,21 @@ fun GroupRace(navController: NavHostController) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(bottom = 12.dp, top = 4.dp)
         ) {
+            item {
+                HeaderCard(
+                    title = "Group Race",
+                    subtitle = "Start together. Time every athlete.",
+                    groupRace = true,
+                )
+            }
+            item {
+                Text(
+                    text = "Your race",
+                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                )
+            }
             items(
                 items = groupRaceScreensList,
                 key = { it.route }
@@ -134,6 +132,7 @@ fun GroupRace(navController: NavHostController) {
                 ) {
                     ScreenCard(
                         title = screen.title,
+                        description = screen.description,
                         icon = screen.icon,
                         onClick = {
                             if (screen.route == TimerMasterLabAppScreens.BeginGroupRace.name) {
@@ -146,31 +145,30 @@ fun GroupRace(navController: NavHostController) {
                         groupRace = true,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(itemHeight)
                             .padding(horizontal = 2.dp)
-                    )
-                }
-                if (showSharedChoice) {
-                    AlertDialog(
-                        onDismissRequest = { showSharedChoice = false },
-                        title = { Text("Share this group race?") },
-                        text = { Text("Use a shared session to start groups and stop athletes from different phones.") },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                showSharedChoice = false
-                                navController.navigate(TimerMasterLabAppScreens.SharedGroupRace.name)
-                            }) { Text("Shared session") }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = {
-                                showSharedChoice = false
-                                navController.navigate(TimerMasterLabAppScreens.BeginGroupRace.name)
-                            }) { Text("This phone only") }
-                        },
                     )
                 }
             }
         }
+    }
+    if (showSharedChoice) {
+        AlertDialog(
+            onDismissRequest = { showSharedChoice = false },
+            title = { Text("Share this group race?") },
+            text = { Text("Use a shared session to start groups and stop athletes from different phones.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showSharedChoice = false
+                    navController.navigate(TimerMasterLabAppScreens.SharedGroupRace.name)
+                }) { Text("Shared session") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showSharedChoice = false
+                    navController.navigate(TimerMasterLabAppScreens.BeginGroupRace.name)
+                }) { Text("This phone only") }
+            },
+        )
     }
 }
 

@@ -8,9 +8,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,7 +29,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
 
@@ -45,21 +46,21 @@ fun HeaderCard(
     val colors = MaterialTheme.colorScheme
     val accent = if (groupRace) colors.secondary else colors.primary
     val accentEnd = if (groupRace) colors.tertiary else colors.secondary
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(28.dp)
     var targetSweep by remember(groupRace) { mutableFloatStateOf(0f) }
     val sweep by animateFloatAsState(targetSweep, tween(650), label = "raceHeaderSweep")
     LaunchedEffect(groupRace) { targetSweep = 175f }
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(metrics.headerHeight)
+            .heightIn(min = metrics.headerHeight)
             .clip(shape)
             .background(
                 Brush.linearGradient(
-                    listOf(colors.surfaceContainerHigh, accent.copy(alpha = 0.14f), colors.surfaceContainerLow),
+                    listOf(colors.surfaceContainerHigh, colors.surfaceContainer, accent.copy(alpha = 0.16f)),
                 ),
             )
-            .border(1.dp, accent.copy(alpha = 0.25f), shape),
+            .border(1.dp, colors.outlineVariant.copy(alpha = 0.45f), shape),
     ) {
         Canvas(
             modifier = Modifier
@@ -70,6 +71,7 @@ fun HeaderCard(
             val stroke = 9.dp.toPx()
             val inset = stroke / 2
             val arcSize = Size(size.width - stroke, size.height - stroke)
+            drawCircle(accentEnd.copy(alpha = 0.12f), radius = size.minDimension * 0.47f)
             drawArc(colors.outlineVariant, 135f, 270f, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
             drawArc(
                 brush = Brush.linearGradient(listOf(accent, accentEnd)),
@@ -95,17 +97,18 @@ fun HeaderCard(
         }
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(start = 20.dp, end = 140.dp, top = 18.dp, bottom = 18.dp),
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
                 text = "RACE MODE",
                 style = MaterialTheme.typography.labelSmall,
                 color = accent,
                 fontWeight = FontWeight.Bold,
+                letterSpacing = 1.2.sp,
             )
-            Text(text = title, style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
+            Text(text = title, style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Serif, color = colors.onSurface)
             Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
     }

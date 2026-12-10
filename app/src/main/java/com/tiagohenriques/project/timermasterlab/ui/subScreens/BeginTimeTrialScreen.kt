@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -170,29 +171,36 @@ internal fun RaceClockHeader(
 ) {
     val colors = MaterialTheme.colorScheme
     val accent = if (groupRace) colors.secondary else colors.primary
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(20.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                Brush.horizontalGradient(listOf(accent.copy(alpha = 0.16f), colors.surfaceContainerHigh)),
+                Brush.horizontalGradient(listOf(colors.surfaceContainerHigh, accent.copy(alpha = 0.13f), colors.surfaceContainerHigh)),
                 shape,
             )
-            .border(1.dp, accent.copy(alpha = 0.45f), shape)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .border(1.dp, colors.outlineVariant.copy(alpha = 0.55f), shape)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val metrics = LocalUiMetrics.current
-        Icon(
-            imageVector = if (groupRace) Icons.Default.Groups else Icons.Default.Timer,
-            contentDescription = null,
-            tint = accent,
-            modifier = Modifier.size(metrics.icon),
-        )
+        Box(
+            modifier = Modifier
+                .background(accent.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+                .padding(8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = if (groupRace) Icons.Default.Groups else Icons.Default.Timer,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(metrics.icon),
+            )
+        }
         Text(
             text = formatLiveDuration(sessionTime),
-            style = metrics.clock,
+            style = metrics.clock.copy(fontFeatureSettings = "tnum"),
             maxLines = 1,
             modifier = Modifier.weight(1f),
         )

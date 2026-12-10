@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,6 +39,7 @@ fun ScreenCard(
     modifier: Modifier = Modifier,
     accentIndex: Int = 0,
     groupRace: Boolean = false,
+    description: String? = null,
 ) {
     val metrics = LocalUiMetrics.current
     val colors = MaterialTheme.colorScheme
@@ -64,16 +65,17 @@ fun ScreenCard(
         modifier = modifier
             .fillMaxWidth()
             .pressScale(interaction),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = if (accentIndex == 1) colors.surfaceContainerHighest else colors.surfaceContainerHigh,
         ),
         border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .heightIn(min = metrics.menuRowHeight)
                 .background(
                     Brush.horizontalGradient(
                         listOf(arrowColor.copy(alpha = 0.09f), Color.Transparent),
@@ -84,7 +86,7 @@ fun ScreenCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .background(
                         color = iconContainer,
                         shape = RoundedCornerShape(14.dp)
@@ -110,6 +112,13 @@ fun ScreenCard(
                     style = metrics.title,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+                if (description != null) {
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
             }
 
             Icon(
