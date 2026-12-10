@@ -33,6 +33,7 @@ import com.tiagohenriques.project.timermasterlab.data.models.Category
 import com.tiagohenriques.project.timermasterlab.data.models.parseDateOfBirth
 import com.tiagohenriques.project.timermasterlab.ui.subScreens.DraftStartListItem
 import com.tiagohenriques.project.timermasterlab.ui.subScreens.StartListUiState
+import com.tiagohenriques.project.timermasterlab.ui.theme.positiveActionColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -279,7 +280,7 @@ fun AddAthleteDialog(
                     )
                 },
                 colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.primary,
+                    contentColor = positiveActionColors.container,
                 ),
             ) {
                 Text(if (isEditing) "Update athlete" else "Add athlete")

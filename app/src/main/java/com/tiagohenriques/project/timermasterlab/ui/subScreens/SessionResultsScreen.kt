@@ -1,6 +1,7 @@
 package com.tiagohenriques.project.timermasterlab.ui.subScreens
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,6 +62,7 @@ import com.tiagohenriques.project.timermasterlab.data.models.Session
 import com.tiagohenriques.project.timermasterlab.di.AppViewModelProvider
 import com.tiagohenriques.project.timermasterlab.ui.utils.Utils
 import com.tiagohenriques.project.timermasterlab.ui.utils.shareStartListFile
+import com.tiagohenriques.project.timermasterlab.ui.theme.raceAccentGradient
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -160,6 +162,7 @@ internal fun SessionResultsContent(
                 Surface(
                     shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, raceAccentGradient),
                     tonalElevation = 1.dp,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -453,8 +456,9 @@ private fun ResultMetric(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -525,6 +529,10 @@ private fun LeaderboardCard(rank: Int?, result: SessionResult, athlete: Athlete?
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(
+            1.dp,
+            (if (rank == 1) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary).copy(alpha = 0.5f),
+        ),
     ) {
         Column(
             modifier = Modifier.padding(12.dp),

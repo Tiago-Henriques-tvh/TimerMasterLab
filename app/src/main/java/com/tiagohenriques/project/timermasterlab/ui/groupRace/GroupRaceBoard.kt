@@ -1,6 +1,7 @@
 package com.tiagohenriques.project.timermasterlab.ui.groupRace
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +43,7 @@ import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceStatus
 import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusColor
 import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusContentColor
 import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStartColor
+import com.tiagohenriques.project.timermasterlab.ui.theme.positiveActionColors
 import com.tiagohenriques.project.timermasterlab.ui.components.pressScale
 import com.tiagohenriques.project.timermasterlab.ui.components.rememberFinishLineScrollState
 import com.tiagohenriques.project.timermasterlab.ui.components.rememberStartQueueScrollState
@@ -258,6 +260,7 @@ private fun GroupRaceAthleteRow(
             .pressScale(interaction),
         shape = RoundedCornerShape(metrics.cardRadius),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        border = BorderStroke(1.dp, liveRaceStatusColor(status).copy(alpha = 0.4f)),
     ) {
         Row(
             modifier = Modifier
@@ -308,7 +311,7 @@ private fun GroupRaceAthleteRow(
                     isStartQueue && row.isGroupLeader -> LiveRaceActionButton(
                         label = "Start group",
                         containerColor = liveRaceStartColor,
-                        contentColor = MaterialTheme.colorScheme.onSecondary,
+                        contentColor = positiveActionColors.content,
                         onClick = onStart,
                         enabled = controlsEnabled,
                         modifier = Modifier.fillMaxWidth(),

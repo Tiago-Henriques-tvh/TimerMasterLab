@@ -1,7 +1,6 @@
 package com.tiagohenriques.project.timermasterlab.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -38,23 +38,22 @@ fun ScreenCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     accentIndex: Int = 0,
-    groupRace: Boolean = false,
     description: String? = null,
 ) {
     val metrics = LocalUiMetrics.current
     val colors = MaterialTheme.colorScheme
     val iconContainer = when (accentIndex % 3) {
-        1 -> if (groupRace) colors.secondary else colors.primary
+        1 -> colors.primary
         2 -> colors.tertiaryContainer
-        else -> colors.secondaryContainer
+        else -> colors.primaryContainer
     }
     val iconContent = when (accentIndex % 3) {
-        1 -> if (groupRace) colors.onSecondary else colors.onPrimary
+        1 -> colors.onPrimary
         2 -> colors.onTertiaryContainer
-        else -> colors.onSecondaryContainer
+        else -> colors.onPrimaryContainer
     }
     val arrowColor = when (accentIndex % 3) {
-        1 -> if (groupRace) colors.secondary else colors.primary
+        1 -> colors.primary
         2 -> colors.tertiary
         else -> colors.primary
     }
@@ -69,7 +68,6 @@ fun ScreenCard(
         colors = CardDefaults.cardColors(
             containerColor = if (accentIndex == 1) colors.surfaceContainerHighest else colors.surfaceContainerHigh,
         ),
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Row(
@@ -89,7 +87,7 @@ fun ScreenCard(
                     .size(48.dp)
                     .background(
                         color = iconContainer,
-                        shape = RoundedCornerShape(14.dp)
+                        shape = CircleShape
                     ),
                 contentAlignment = Alignment.Center
             ) {
