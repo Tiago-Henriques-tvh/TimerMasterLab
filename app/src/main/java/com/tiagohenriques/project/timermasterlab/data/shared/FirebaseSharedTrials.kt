@@ -18,6 +18,7 @@ import java.net.URL
 import java.net.URLEncoder
 import java.security.SecureRandom
 import java.util.Locale
+import java.util.UUID
 
 data class FirebaseConnection(val connected: Boolean = false, val clockOffsetMillis: Long? = null)
 
@@ -47,6 +48,12 @@ class FirebaseSharedTrials {
         var offset: Long? = null
         val connectedRef = db.getReference(".info/connected")
         val offsetRef = db.getReference(".info/serverTimeOffset")
+        // .info listeners alone do not prevent the SDK from idling its network connection.
+        val keepAliveRef = db.getReference("sharedTrials/${UUID.randomUUID().toString().replace("-", "")}/_connection")
+        val keepAliveListener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) = Unit
+            override fun onCancelled(error: DatabaseError) { close(error.toException()) }
+        }
         val offsetListener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 offset = snapshot.getValue(Long::class.java)
@@ -66,8 +73,10 @@ class FirebaseSharedTrials {
             }
             override fun onCancelled(error: DatabaseError) { close(error.toException()) }
         }
+        keepAliveRef.addValueEventListener(keepAliveListener)
         connectedRef.addValueEventListener(connectionListener)
         awaitClose {
+            keepAliveRef.removeEventListener(keepAliveListener)
             connectedRef.removeEventListener(connectionListener)
             offsetRef.removeEventListener(offsetListener)
         }
