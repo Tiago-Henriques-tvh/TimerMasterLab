@@ -3,10 +3,12 @@ package com.tiagohenriques.project.timermasterlab.ui.components
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -21,7 +23,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.tiagohenriques.project.timermasterlab.R
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
 import com.tiagohenriques.project.timermasterlab.ui.theme.positiveActionColors
 
@@ -29,6 +36,20 @@ enum class LiveRaceStatus {
     Queued,
     OnCourse,
     Finished,
+}
+
+@Composable
+fun FinishedRaceBadge(modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(R.drawable.chaquered),
+        contentDescription = "Finished",
+        contentScale = ContentScale.Crop,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(RoundedCornerShape(LocalUiMetrics.current.cardRadius))
+            .blur(2.dp),
+    )
 }
 
 val liveRaceStartColor: Color

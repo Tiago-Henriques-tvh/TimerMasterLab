@@ -78,15 +78,14 @@ fun AppNavHost(
             }
         }
         // Begin Group Race
-        composable(TimerMasterLabAppScreens.BeginGroupRace.name)
-        {
+        composable(TimerMasterLabAppScreens.BeginGroupRace.name) {
             ProvideCompactRaceMetrics {
                 BeginGroupRaceScreen(navController = navController)
             }
-            composable(TimerMasterLabAppScreens.SharedGroupRace.name) {
-                ProvideCompactRaceMetrics {
-                    SharedTimeTrialScreen(navController = navController, groupRace = true)
-                }
+        }
+        composable(TimerMasterLabAppScreens.SharedGroupRace.name) {
+            ProvideCompactRaceMetrics {
+                SharedTimeTrialScreen(navController = navController, groupRace = true)
             }
         }
         // Session Results

@@ -134,7 +134,7 @@ class SharedTimeTrialViewModel(
         val code = FirebaseSharedTrials.normalizeCode(input)
         runOperation {
             FirebaseSharedTrials.requireValidCode(code)
-            requireNotNull(shared.read(code)) { "Session not found. Check the code." }.requireRaceType(groupRace)
+            shared.join(code, groupRace)
             this@SharedTimeTrialViewModel.groupRace = groupRace
             watch(code)
         }

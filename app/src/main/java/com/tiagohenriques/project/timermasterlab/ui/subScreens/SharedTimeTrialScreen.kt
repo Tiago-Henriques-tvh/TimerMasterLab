@@ -5,14 +5,24 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Login
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -24,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -45,7 +56,6 @@ import com.tiagohenriques.project.timermasterlab.ui.theme.positiveActionColors
 fun SharedTimeTrialScreen(navController: NavHostController, groupRace: Boolean = false) {
     val viewModel: SharedTimeTrialViewModel = viewModel(factory = AppViewModelProvider.Factory)
     val state by viewModel.state.collectAsState()
-    var code by rememberSaveable { mutableStateOf("") }
     var pendingAction by remember { mutableStateOf<Pair<SharedAction, String?>?>(null) }
     val trial = state.trial
     val clipboard = LocalClipboardManager.current
@@ -72,17 +82,14 @@ fun SharedTimeTrialScreen(navController: NavHostController, groupRace: Boolean =
                 ),
             verticalArrangement = Arrangement.spacedBy(if (split) 10.dp else 2.dp),
         ) {
-            if (state.code != null) {
-                Text(
-                    text = "Shared Session: ${state.code}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            clipboard.setText(AnnotatedString(state.code.orEmpty()))
-                            Toast.makeText(context, "Session code copied", Toast.LENGTH_SHORT).show()
-                        },
+            state.code?.let { sessionCode ->
+                SharedSessionHeader(
+                    code = sessionCode,
+                    participantCount = trial?.participantCount,
+                    onCopy = {
+                        clipboard.setText(AnnotatedString(sessionCode))
+                        Toast.makeText(context, "Session code copied", Toast.LENGTH_SHORT).show()
+                    },
                 )
             }
             if (trial != null) {
@@ -167,54 +174,15 @@ fun SharedTimeTrialScreen(navController: NavHostController, groupRace: Boolean =
     }
 
     if (state.code == null) {
-        AlertDialog(
-            onDismissRequest = { if (!state.busy) navController.navigateUp() },
-            title = { Text("Shared session") },
-            text = {
-                Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text("Create a session using this phone's start list, or join with a session code.")
-                    Text("New codes have 8 letters and numbers. Anyone with the code can view and control the session; share it privately. Shared times are approximate.", style = MaterialTheme.typography.bodySmall)
-                    Text(if (connected) "Connected" else "Disconnected or synchronizing clock")
-                    state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                    if (!connected && state.error != null) {
-                        TextButton(onClick = viewModel::reconnect) { Text("Retry connection") }
-                    }
-                    state.recoveryCode?.let { recoveryCode ->
-                        Text("If creation was interrupted, try joining this code before creating another session: $recoveryCode")
-                        TextButton(onClick = {
-                            clipboard.setText(AnnotatedString(recoveryCode))
-                            code = recoveryCode
-                        }) { Text("Use recovery code") }
-                    }
-                    OutlinedTextField(
-                        value = code,
-                        onValueChange = { code = it },
-                        label = { Text("Session code") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    TextButton(
-                        onClick = { viewModel.join(code, groupRace) },
-                        enabled = connected && !state.busy && code.isNotBlank(),
-                        colors = ButtonDefaults.textButtonColors(contentColor = positiveActionColors.container),
-                    ) { Text("Join session") }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { viewModel.create(groupRace) },
-                    enabled = connected && !state.busy,
-                    colors = ButtonDefaults.textButtonColors(contentColor = positiveActionColors.container),
-                ) {
-                    Text("Create session")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { navController.navigateUp() }, enabled = !state.busy) { Text("Cancel") }
-            },
+        SharedSessionDialog(
+            connected = connected,
+            busy = state.busy,
+            error = state.error,
+            recoveryCode = state.recoveryCode,
+            onCreate = { viewModel.create(groupRace) },
+            onJoin = { viewModel.join(it, groupRace) },
+            onReconnect = viewModel::reconnect,
+            onDismiss = { navController.navigateUp() },
         )
     }
 
@@ -246,4 +214,135 @@ fun SharedTimeTrialScreen(navController: NavHostController, groupRace: Boolean =
             dismissButton = { TextButton(onClick = { pendingAction = null }) { Text("Cancel") } },
         )
     }
+}
+
+@Composable
+internal fun SharedSessionHeader(
+    code: String,
+    participantCount: Int?,
+    onCopy: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                "Session code: $code",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.clickable(onClick = onCopy),
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(Icons.Default.Groups, contentDescription = null)
+                Text(
+                    text = when (participantCount) {
+                        null -> "Loading people joined..."
+                        1 -> "1 person joined"
+                        else -> "$participantCount people joined"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        IconButton(onClick = onCopy) {
+            Icon(Icons.Default.ContentCopy, contentDescription = "Copy session code")
+        }
+    }
+}
+
+@Composable
+internal fun SharedSessionDialog(
+    connected: Boolean,
+    busy: Boolean,
+    error: String?,
+    recoveryCode: String?,
+    onCreate: () -> Unit,
+    onJoin: (String) -> Unit,
+    onReconnect: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var joining by rememberSaveable { mutableStateOf(false) }
+    var code by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        icon = { Icon(Icons.Default.Groups, contentDescription = null) },
+        title = { Text(if (joining) "Join existing session" else "Shared session") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (joining) {
+                    Text("Enter the code shared by the session creator.")
+                    OutlinedTextField(
+                        value = code,
+                        onValueChange = { code = it },
+                        label = { Text("Session code") },
+                        singleLine = true,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    Text("Start a new session with your start list, or join someone else's.")
+                    Button(
+                        onClick = onCreate,
+                        enabled = connected && !busy,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = positiveActionColors.container,
+                            contentColor = positiveActionColors.content,
+                        ),
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                        Text(if (busy) "Creating session..." else "Create session")
+                    }
+                    OutlinedButton(
+                        onClick = { joining = true },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Default.Login, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                        Text("Join existing session")
+                    }
+                }
+                Text(
+                    "Share codes privately. Anyone with the code can control the race. Times are approximate.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                if (!connected) {
+                    Text("Connecting and synchronizing clock...", style = MaterialTheme.typography.bodySmall)
+                }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                if (!connected && error != null) {
+                    TextButton(onClick = onReconnect, enabled = !busy) { Text("Retry connection") }
+                }
+                recoveryCode?.let { recovery ->
+                    Text("Creation interrupted? Join with this code to check: $recovery", style = MaterialTheme.typography.bodySmall)
+                    TextButton(
+                        onClick = { code = recovery; joining = true },
+                        enabled = !busy,
+                    ) { Text("Use recovery code") }
+                }
+            }
+        },
+        confirmButton = {
+            if (joining) {
+                TextButton(
+                    onClick = { onJoin(code) },
+                    enabled = connected && !busy && code.isNotBlank(),
+                ) { Text(if (busy) "Joining..." else "Join session") }
+            }
+        },
+        dismissButton = {
+            if (joining) {
+                TextButton(onClick = { joining = false }, enabled = !busy) { Text("Back") }
+            } else {
+                TextButton(onClick = onDismiss, enabled = !busy) { Text("Cancel") }
+            }
+        },
+    )
 }

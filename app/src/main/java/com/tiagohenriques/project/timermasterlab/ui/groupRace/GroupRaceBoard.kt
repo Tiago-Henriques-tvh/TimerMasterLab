@@ -1,7 +1,7 @@
 package com.tiagohenriques.project.timermasterlab.ui.groupRace
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceActionButton
+import com.tiagohenriques.project.timermasterlab.ui.components.FinishedRaceBadge
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRacePaneHeader
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceStatus
 import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusColor
@@ -179,7 +180,16 @@ private fun GroupRacePane(
         else -> LiveRaceStatus.Finished
     }
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
+    Column(
+        modifier = modifier
+            .border(
+                1.dp,
+                if (isStartQueue) positiveActionColors.container else MaterialTheme.colorScheme.error,
+                RoundedCornerShape(metrics.cardRadius),
+            )
+            .padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(gap),
+    ) {
         LiveRacePaneHeader(title = title, count = athletes.size, status = paneStatus)
 
         LazyColumn(
@@ -260,7 +270,6 @@ private fun GroupRaceAthleteRow(
             .pressScale(interaction),
         shape = RoundedCornerShape(metrics.cardRadius),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        border = BorderStroke(1.dp, liveRaceStatusColor(status).copy(alpha = 0.4f)),
     ) {
         Row(
             modifier = Modifier
@@ -325,7 +334,8 @@ private fun GroupRaceAthleteRow(
                         enabled = controlsEnabled,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    finished -> StatusSlot(text = if (raceEndedEarly) "Recorded" else "Finished", isFinished = true)
+                    finished && !raceEndedEarly -> FinishedRaceBadge()
+                    finished -> StatusSlot(text = "Recorded", isFinished = true)
                     else -> StatusSlot(text = "Not started")
                 }
             }

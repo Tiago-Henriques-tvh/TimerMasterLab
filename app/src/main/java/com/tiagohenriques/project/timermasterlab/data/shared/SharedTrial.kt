@@ -29,8 +29,15 @@ data class SharedTrial(
     val endedEarly: Boolean = false,
     val athletes: List<SharedAthlete>,
     val raceType: String? = null,
+    val participants: Map<String, Boolean>? = null,
 ) {
     val isGroupRace: Boolean get() = raceType == GROUP_RACE
+    val participantCount: Int get() = participants.orEmpty().count { it.value }
+
+    fun withParticipant(userId: String): SharedTrial {
+        require(userId.isNotBlank()) { "A signed-in user is required to join a session." }
+        return copy(participants = participants.orEmpty() + (userId to true))
+    }
 
     fun requireRaceType(groupRace: Boolean) {
         require(raceType == null || raceType == GROUP_RACE) { "Unsupported shared race type." }

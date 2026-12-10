@@ -112,11 +112,27 @@ class FirebaseSharedTrials {
 
     suspend fun create(code: String, trial: SharedTrial) {
         require(trial.athletes.isNotEmpty()) { "Add athletes to the time-trial start list first." }
+        val next = trial.withParticipant(currentUserId())
         val (existing, etag) = getWithEtag(code)
-        if (existing != null || !putIfUnchanged(code, etag, trial)) throw SharedCodeCollisionException()
+        if (existing != null || !putIfUnchanged(code, etag, next)) throw SharedCodeCollisionException()
     }
 
     suspend fun read(code: String): SharedTrial? = getWithEtag(code).first
+
+    suspend fun join(code: String, groupRace: Boolean = false) {
+        val userId = currentUserId()
+        repeat(5) {
+            val (current, etag) = getWithEtag(code)
+            val trial = current ?: throw SharedRequestException("Session not found. Check the code.")
+            trial.requireRaceType(groupRace)
+            if (trial.participants?.get(userId) == true) return
+            if (putIfUnchanged(code, etag, trial.withParticipant(userId))) return
+        }
+        throw SharedRequestException("The session changed on another phone. Please try joining again.")
+    }
+
+    private fun currentUserId(): String = FirebaseAuth.getInstance(app()).currentUser?.uid
+        ?: throw SharedRequestException("Not signed in to Firebase.")
 
     suspend fun act(code: String, action: SharedAction, athleteKey: String?, tapTime: Long, groupRace: Boolean = false) {
         repeat(5) {

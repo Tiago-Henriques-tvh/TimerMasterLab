@@ -1,7 +1,7 @@
 package com.tiagohenriques.project.timermasterlab.ui.timeTrial
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceActionButton
+import com.tiagohenriques.project.timermasterlab.ui.components.FinishedRaceBadge
 import com.tiagohenriques.project.timermasterlab.ui.theme.positiveActionColors
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRacePaneHeader
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceStatus
@@ -232,7 +233,16 @@ private fun RacePane(
 ) {
     val metrics = LocalUiMetrics.current
     val paneGap = 8.dp
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(paneGap)) {
+    Column(
+        modifier = modifier
+            .border(
+                1.dp,
+                if (status == LiveRaceStatus.Queued) positiveActionColors.container else MaterialTheme.colorScheme.error,
+                RoundedCornerShape(metrics.cardRadius),
+            )
+            .padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(paneGap),
+    ) {
         LiveRacePaneHeader(title = title, count = count, status = status)
         LazyColumn(
             modifier = Modifier
@@ -287,7 +297,6 @@ private fun AthleteRaceRow(
             .pressScale(interaction),
         shape = RoundedCornerShape(metrics.cardRadius),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        border = BorderStroke(1.dp, liveRaceStatusColor(status).copy(alpha = 0.4f)),
     ) {
         Row(
             modifier = Modifier
@@ -348,6 +357,7 @@ private fun AthleteRaceRow(
                         enabled = controlsEnabled,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    finishedLabel == "Finished" -> FinishedRaceBadge()
                     else -> Surface(
                         modifier = Modifier
                             .fillMaxWidth()

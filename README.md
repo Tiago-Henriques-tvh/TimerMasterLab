@@ -23,11 +23,17 @@ Prepare a start list, start and stop athletes as they race, and share the result
 
 Results and their PDFs show times as hours:minutes:seconds.milliseconds, matching the precision used for ranking. The average includes all recorded distances; group by distance to compare athletes over the same course.
 
+Live race lists have green outlines for the start queue and red outlines for the finish line, with borderless athlete cards. A checkered-flag badge marks finished athletes; races ended early keep the **Recorded** label instead.
+
 You can import a JSON start list or copy the other mode's list from the start-list menu. Both replace the current list; save afterwards to keep the changes.
 
 To remove a saved session, select it under **Session Results** and choose **Delete session**. This removes its results from the device, but keeps the athletes and start list.
 
 ### Shared races (Firebase setup)
+
+Choose **Create session** to share this phone's start list, or **Join existing session** to enter a code from another coach. The code field only appears when joining. Above the race clock, the copy icon copies the session code and the people count updates as others join. The count includes the creator and each distinct anonymous Firebase user who has joined, not just people currently online; rejoining from the same installation does not increase it. Sessions created with older versions only count users who join using this version.
+
+Both race modes use `sharedTrials/<session-code>` in the same Realtime Database. Group races store `raceType: "group"`; no separate Firebase node or group-specific rules are needed. The supplied rules allow this field and the joined-participant map. If your deployed rules are older, publish `firebase.database.rules.json` from this checkout.
 
 Shared time trials and group races require internet on every phone. The creating phone's saved start list for that race mode is shared. In group races, a group starts together, athletes stop individually, and a group start can be cancelled until any member finishes. All phones with the session code can control and end the race. Use the same race mode and a version supporting shared group races on every phone; older versions cannot safely join group races. New codes contain eight letters and digits; previous 32-character time-trial codes still work. Tap the code above the race clock to copy it. Share it privately: possession grants full access, including names and birth dates. Short codes are easier to guess and are not suitable for protecting sensitive athlete data. A disconnected phone cannot initiate actions. The app estimates server time to compare taps on different phones, so shared results are approximate, not suitable for precision timing. If a connection fails during an action, check the synchronized state before retrying: Firebase may have received it.
 
