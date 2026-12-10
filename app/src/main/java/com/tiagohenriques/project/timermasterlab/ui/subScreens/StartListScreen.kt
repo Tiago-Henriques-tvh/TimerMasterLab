@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,12 +20,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.GetApp
@@ -32,6 +37,9 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -45,6 +53,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -61,8 +70,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -75,7 +87,6 @@ import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
 import com.tiagohenriques.project.timermasterlab.ui.components.AddAthleteDialog
 import com.tiagohenriques.project.timermasterlab.ui.components.ReorderableLazyColumn
 import com.tiagohenriques.project.timermasterlab.ui.theme.raceAccentGradient
-import com.tiagohenriques.project.timermasterlab.ui.theme.positiveActionColors
 import com.tiagohenriques.project.timermasterlab.ui.utils.shareStartListFile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
@@ -215,6 +226,7 @@ fun StartListScreen(
             if (showImportConfirm) {
                 AlertDialog(
                     onDismissRequest = { showImportConfirm = false },
+                    icon = { Icon(Icons.Default.SwapHoriz, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                     title = { Text("Replace with ${toolbarActions.importLabel} start list?") },
                     text = {
                         Text(
@@ -226,13 +238,17 @@ fun StartListScreen(
                             onClick = {
                                 viewModel.importStartListFrom(otherType)
                                 showImportConfirm = false
-                            }
+                            },
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                         ) {
                             Text("Replace")
                         }
                     },
                     dismissButton = {
-                        TextButton(onClick = { showImportConfirm = false }) {
+                        TextButton(
+                            onClick = { showImportConfirm = false },
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                        ) {
                             Text("Cancel")
                         }
                     },
@@ -242,6 +258,7 @@ fun StartListScreen(
             if (showJsonImportConfirm) {
                 AlertDialog(
                     onDismissRequest = { showJsonImportConfirm = false },
+                    icon = { Icon(Icons.Default.UploadFile, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                     title = { Text("Import JSON start list") },
                     text = {
                         Text(
@@ -254,12 +271,16 @@ fun StartListScreen(
                                 showJsonImportConfirm = false
                                 importJsonLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
                             },
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                         ) {
                             Text("Choose file")
                         }
                     },
                     dismissButton = {
-                        TextButton(onClick = { showJsonImportConfirm = false }) {
+                        TextButton(
+                            onClick = { showJsonImportConfirm = false },
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                        ) {
                             Text("Cancel")
                         }
                     },
@@ -269,6 +290,7 @@ fun StartListScreen(
             if (showDiscardConfirm) {
                 AlertDialog(
                     onDismissRequest = { showDiscardConfirm = false },
+                    icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                     title = { Text("Discard unsaved changes?") },
                     text = {
                         Text("Your start-list edits will be lost if you leave without saving.")
@@ -279,12 +301,16 @@ fun StartListScreen(
                                 showDiscardConfirm = false
                                 navController.navigateUp()
                             },
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         ) {
                             Text("Discard")
                         }
                     },
                     dismissButton = {
-                        TextButton(onClick = { showDiscardConfirm = false }) {
+                        TextButton(
+                            onClick = { showDiscardConfirm = false },
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                        ) {
                             Text("Keep editing")
                         }
                     },
@@ -337,15 +363,25 @@ private fun StartListContent(
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(22.dp))
                     .border(1.dp, raceAccentGradient, RoundedCornerShape(22.dp))
-                    .padding(14.dp),
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = headerIcon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(metrics.icon),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                            CircleShape,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = headerIcon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(metrics.icon + 4.dp),
+                    )
+                }
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -354,14 +390,19 @@ private fun StartListContent(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                    ),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -372,14 +413,12 @@ private fun StartListContent(
                             Icons.AutoMirrored.Filled.ListAlt,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
                         Text(
                             text = "${uiState.draft.size} ${
                                 if (uiState.draft.size == 1) "athlete" else "athletes"
                             }",
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
                     }
                 }
@@ -395,11 +434,11 @@ private fun StartListContent(
                     enabled = !uiState.isLoading && !isSaving,
                     modifier = Modifier
                         .weight(1f)
-                        .height(metrics.buttonHeight),
+                        .height(metrics.buttonHeight + 4.dp),
                     shape = RoundedCornerShape(metrics.cardRadius),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = positiveActionColors.container,
-                        contentColor = positiveActionColors.content,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null)
@@ -408,15 +447,24 @@ private fun StartListContent(
                 }
 
                 Box {
-                    IconButton(
-                        onClick = { isActionsMenuExpanded = true },
-                        enabled = !uiState.isLoading && !isSaving,
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                        ),
                     ) {
-                        Icon(
-                            Icons.Default.MoreVert,
-                            contentDescription = "More start-list actions",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                        )
+                        IconButton(
+                            onClick = { isActionsMenuExpanded = true },
+                            enabled = !uiState.isLoading && !isSaving,
+                        ) {
+                            Icon(
+                                Icons.Default.MoreVert,
+                                contentDescription = "More start-list actions",
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     }
                     DropdownMenu(
                         expanded = isActionsMenuExpanded,
@@ -517,7 +565,9 @@ private fun StartListContent(
                     AthleteCard(
                         item = item,
                         isDragging = isDragging,
-                        modifier = dragModifier,
+                        showDragHandle = true,
+                        dragHandleModifier = dragModifier,
+                        modifier = Modifier.fillMaxWidth(),
                         onEdit = { itemToEdit = item },
                         onRemove = { onRemove(item.athlete.id) },
                     )
@@ -594,10 +644,24 @@ private fun StartListContent(
                 .padding(top = 10.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Icon(
+                    imageVector = if (uiState.hasUnsavedChanges) Icons.Default.Draw else Icons.Default.Check,
+                    contentDescription = null,
+                    tint = if (uiState.hasUnsavedChanges) {
+                        MaterialTheme.colorScheme.secondary
+                    } else {
+                        MaterialTheme.colorScheme.tertiary
+                    },
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(6.dp))
                 Text(
                     text = if (uiState.hasUnsavedChanges) {
                         "Unsaved changes"
@@ -635,8 +699,8 @@ private fun StartListContent(
                         .height(metrics.buttonHeight),
                     shape = RoundedCornerShape(metrics.cardRadius),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = positiveActionColors.container,
-                        contentColor = positiveActionColors.content,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
                 ) {
                     if (isSaving) {
@@ -655,6 +719,14 @@ private fun StartListContent(
                         },
                         maxLines = 1,
                     )
+                    if (!isSaving) {
+                        Spacer(Modifier.width(6.dp))
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
             }
         }
@@ -694,6 +766,8 @@ private fun AthleteCard(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
     isDragging: Boolean = false,
+    showDragHandle: Boolean = false,
+    dragHandleModifier: Modifier = Modifier,
 ) {
     val distance = item.distanceMeters.toString().removeSuffix(".0")
     val demographics = buildList {
@@ -709,7 +783,7 @@ private fun AthleteCard(
     ) + demographics
 
     Card(
-        shape = MaterialTheme.shapes.large,
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isDragging) {
                 MaterialTheme.colorScheme.secondaryContainer
@@ -722,18 +796,45 @@ private fun AthleteCard(
                 MaterialTheme.colorScheme.onSurface
             },
         ),
+        border = BorderStroke(
+            1.dp,
+            if (isDragging) {
+                raceAccentGradient
+            } else {
+                Brush.horizontalGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f),
+                    ),
+                )
+            },
+        ),
         modifier = modifier,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (showDragHandle) {
+                Icon(
+                    imageVector = Icons.Default.DragIndicator,
+                    contentDescription = "Hold and drag to reorder",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier
+                        .size(20.dp)
+                        .then(dragHandleModifier),
+                )
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "${item.startOrder}. ${item.athlete.name}",
                     style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     color = if (isDragging) MaterialTheme.colorScheme.onSecondaryContainer
                     else MaterialTheme.colorScheme.onSurface,
                 )
@@ -743,30 +844,43 @@ private fun AthleteCard(
                 Text(
                     text = details.joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     color = if (isDragging) MaterialTheme.colorScheme.onSecondaryContainer
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                IconButton(
-                    onClick = onEdit,
-                    colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    ),
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.65f)),
                 ) {
-                    Icon(Icons.Default.Draw, contentDescription = "Edit ${item.athlete.name}")
+                    IconButton(
+                        onClick = onEdit,
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = Color.Transparent,
+                            contentColor = MaterialTheme.colorScheme.secondary,
+                        ),
+                    ) {
+                        Icon(Icons.Default.Draw, contentDescription = "Edit ${item.athlete.name}")
+                    }
                 }
-
-                IconButton(
-                    onClick = onRemove,
-                    colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                    ),
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.1f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.65f)),
                 ) {
-                    Icon(Icons.Default.Delete, contentDescription = "Remove ${item.athlete.name} from start list")
+                    IconButton(
+                        onClick = onRemove,
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = Color.Transparent,
+                            contentColor = MaterialTheme.colorScheme.error,
+                        ),
+                    ) {
+                        Icon(Icons.Default.Delete, contentDescription = "Remove ${item.athlete.name} from start list")
+                    }
                 }
             }
         }

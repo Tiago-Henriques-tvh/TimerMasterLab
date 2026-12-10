@@ -12,11 +12,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +24,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FilterAlt
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -124,6 +126,7 @@ internal fun SessionResultsContent(
     sessionToDelete?.let { session ->
         AlertDialog(
             onDismissRequest = { sessionToDelete = null },
+            icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { Text("Delete session?") },
             text = { Text(
                 if (session.sharedCode == null) {
@@ -136,10 +139,15 @@ internal fun SessionResultsContent(
                 TextButton(onClick = {
                     sessionToDelete = null
                     onDelete(session)
-                }) { Text("Delete") }
+                }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                    Text("Delete")
+                }
             },
             dismissButton = {
-                TextButton(onClick = { sessionToDelete = null }) { Text("Cancel") }
+                TextButton(
+                    onClick = { sessionToDelete = null },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                ) { Text("Cancel") }
             },
         )
     }
@@ -274,7 +282,11 @@ internal fun SessionResultsContent(
                             OutlinedButton(
                                 onClick = { groupMenuExpanded = true },
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f),
+                                ),
                             ) {
                                 Icon(
                                     Icons.Filled.FilterAlt,
@@ -332,7 +344,22 @@ internal fun SessionResultsContent(
                         onClick = { sessionToDelete = selectedSession },
                         enabled = !uiState.isDeleting,
                         modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.error.copy(alpha = 0.55f),
+                        ),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
                     ) {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.error,
+                        )
+                        Spacer(Modifier.width(6.dp))
                         Text(if (uiState.isDeleting) "Deleting..." else "Delete session")
                     }
                 }
@@ -370,6 +397,14 @@ internal fun SessionResultsContent(
                                 .padding(top = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            Icon(
+                                Icons.Default.EmojiEvents,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier
+                                    .padding(end = 8.dp)
+                                    .size(20.dp),
+                            )
                             Text(
                                 text = "Leaderboard",
                                 style = MaterialTheme.typography.titleMedium,
@@ -504,18 +539,7 @@ private fun GroupHeader(title: String, count: Int) {
 @Composable
 private fun LeaderboardCard(rank: Int?, result: SessionResult, athlete: Athlete?) {
     val hasRecordedTime = (result.duration ?: 0L) > 0L
-    val rankContainer = when (rank) {
-        1 -> MaterialTheme.colorScheme.tertiaryContainer
-        2 -> MaterialTheme.colorScheme.primaryContainer
-        3 -> MaterialTheme.colorScheme.secondaryContainer
-        else -> MaterialTheme.colorScheme.surfaceVariant
-    }
-    val rankContent = when (rank) {
-        1 -> MaterialTheme.colorScheme.onTertiaryContainer
-        2 -> MaterialTheme.colorScheme.onPrimaryContainer
-        3 -> MaterialTheme.colorScheme.onSecondaryContainer
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val rankAccent = if (rank == 1) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
     val statusText = when {
         hasRecordedTime -> "Time recorded"
         result.startedAt != null -> "In progress"
@@ -527,11 +551,11 @@ private fun LeaderboardCard(rank: Int?, result: SessionResult, athlete: Athlete?
             .fillMaxWidth()
             .testTag("leaderboard-athlete-${result.athleteId}"),
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(
             1.dp,
-            (if (rank == 1) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary).copy(alpha = 0.5f),
+            rankAccent.copy(alpha = if (rank == 1) 0.8f else 0.5f),
         ),
     ) {
         Column(
@@ -543,15 +567,15 @@ private fun LeaderboardCard(rank: Int?, result: SessionResult, athlete: Athlete?
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = rankContainer,
-                    contentColor = rankContent,
+                    shape = CircleShape,
+                    color = rankAccent.copy(alpha = 0.1f),
+                    contentColor = rankAccent,
+                    border = BorderStroke(1.5.dp, rankAccent),
                     modifier = Modifier
-                        .widthIn(min = 40.dp)
-                        .heightIn(min = 40.dp)
+                        .size(40.dp)
                         .semantics { contentDescription = rank?.let { "Place $it" } ?: "Not ranked" },
                 ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = rank?.toString() ?: "–",
                             style = MaterialTheme.typography.titleSmall,
@@ -590,7 +614,7 @@ private fun LeaderboardCard(rank: Int?, result: SessionResult, athlete: Athlete?
                         style = MaterialTheme.typography.titleMedium,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        color = if (hasRecordedTime) MaterialTheme.colorScheme.primary
+                        color = if (hasRecordedTime) rankAccent
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

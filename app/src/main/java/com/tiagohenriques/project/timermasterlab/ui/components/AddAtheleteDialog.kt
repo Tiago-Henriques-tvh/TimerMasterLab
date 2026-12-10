@@ -9,11 +9,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FormatListNumbered
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material.icons.filled.Wc
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -79,6 +89,13 @@ fun AddAthleteDialog(
         modifier = Modifier.imePadding(),
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 8.dp,
+        icon = {
+            Icon(
+                imageVector = if (isEditing) Icons.Default.Edit else Icons.Default.PersonAdd,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        },
         title = {
             Text(
                 text = titleText,
@@ -98,6 +115,7 @@ fun AddAthleteDialog(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Name") },
+                    leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
                     supportingText = { Text("Required.") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
@@ -111,6 +129,7 @@ fun AddAthleteDialog(
                     value = dateOfBirth,
                     onValueChange = { dateOfBirth = it },
                     label = { Text("Date of birth (optional)") },
+                    leadingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null) },
                     supportingText = {
                         Text(if (hasValidDateOfBirth) "YYYY-MM-DD. Leave blank if unknown." else "Enter a valid past or today's date in YYYY-MM-DD format.")
                     },
@@ -137,6 +156,7 @@ fun AddAthleteDialog(
                         readOnly = true,
                         singleLine = true,
                         label = { Text("Gender (optional)") },
+                        leadingIcon = { Icon(Icons.Default.Wc, contentDescription = null) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(genderExpanded) },
                         modifier = Modifier
                             .menuAnchor()
@@ -174,6 +194,7 @@ fun AddAthleteDialog(
                         }
                     },
                     label = { Text("Distance (m)") },
+                    leadingIcon = { Icon(Icons.Default.Straighten, contentDescription = null) },
                     singleLine = true,
                     supportingText = {
                         Text(if (hasValidDistance) "Optional. Leave blank if unknown." else "Enter a whole number of metres.")
@@ -197,6 +218,7 @@ fun AddAthleteDialog(
                         readOnly = true,
                         singleLine = true,
                         label = { Text("Category") },
+                        leadingIcon = { Icon(Icons.Default.Category, contentDescription = null) },
                         supportingText = { Text("Defaults to Minor.") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(categoryExpanded) },
                         modifier = Modifier
@@ -232,6 +254,7 @@ fun AddAthleteDialog(
                                 if (isTimeTrial) "Start order (optional)" else "Start group (optional)",
                             )
                         },
+                        leadingIcon = { Icon(Icons.Default.FormatListNumbered, contentDescription = null) },
                         singleLine = true,
                         supportingText = {
                             Text(

@@ -11,11 +11,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsRun
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.HourglassTop
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,7 +38,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.tiagohenriques.project.timermasterlab.R
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
-import com.tiagohenriques.project.timermasterlab.ui.theme.positiveActionColors
 
 enum class LiveRaceStatus {
     Queued,
@@ -53,7 +60,7 @@ fun FinishedRaceBadge(modifier: Modifier = Modifier) {
 }
 
 val liveRaceStartColor: Color
-    @Composable get() = positiveActionColors.container
+    @Composable get() = MaterialTheme.colorScheme.primary
 
 @Composable
 fun liveRaceStatusColor(status: LiveRaceStatus): Color = when (status) {
@@ -77,26 +84,38 @@ fun liveRaceStatusLabel(status: LiveRaceStatus): String = when (status) {
 
 @Composable
 fun LiveRacePaneHeader(title: String, count: Int, status: LiveRaceStatus) {
+    val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Icon(
+            imageVector = when (status) {
+                LiveRaceStatus.Queued -> Icons.Default.HourglassTop
+                LiveRaceStatus.OnCourse -> Icons.AutoMirrored.Filled.DirectionsRun
+                LiveRaceStatus.Finished -> Icons.Default.CheckCircle
+            },
+            contentDescription = null,
+            tint = liveRaceStatusColor(status),
+            modifier = Modifier
+                .padding(end = 8.dp)
+                .size(18.dp),
+        )
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onBackground,
+            color = colors.onSurface,
             modifier = Modifier.weight(1f),
         )
-        Box(
-            modifier = Modifier
-                .background(liveRaceStatusColor(status).copy(alpha = 0.14f), RoundedCornerShape(50))
-                .padding(horizontal = 10.dp, vertical = 3.dp),
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = colors.surfaceContainerHigh,
+            contentColor = colors.onSurfaceVariant,
+            border = BorderStroke(1.dp, liveRaceStatusColor(status).copy(alpha = 0.55f)),
         ) {
-            Text(
-                text = count.toString(),
-                style = LocalUiMetrics.current.label,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            Box(modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp)) {
+                Text(text = count.toString(), style = LocalUiMetrics.current.label)
+            }
         }
     }
 }

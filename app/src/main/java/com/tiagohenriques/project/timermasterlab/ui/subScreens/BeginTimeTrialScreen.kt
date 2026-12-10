@@ -14,7 +14,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.PersonOff
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -145,16 +149,22 @@ fun BeginTimeTrialScreen(navController: NavHostController) {
     if (athleteToReset != null) {
         AlertDialog(
             onDismissRequest = { athleteToReset = null },
+            icon = { Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.secondary) },
             title = { Text("Cancel athlete start?") },
             text = { Text("Return ${athleteToReset?.athlete?.name} to the waiting list? Their current running time will be discarded.") },
             confirmButton = {
                 TextButton(onClick = {
                     athleteToReset?.let(viewModel::cancelAthleteStart)
                     athleteToReset = null
-                }) { Text("Cancel start") }
+                }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                    Text("Cancel start")
+                }
             },
             dismissButton = {
-                TextButton(onClick = { athleteToReset = null }) { Text("Keep running") }
+                TextButton(
+                    onClick = { athleteToReset = null },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                ) { Text("Keep running") }
             },
         )
     }
@@ -236,15 +246,22 @@ private fun AbortSessionDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
         title = { Text("End the race early?") },
         text = { Text("Running timers will stop now. Their current times will be saved and ranked as results, even though these athletes may not have finished. Athletes who did not start will be excluded. If no one started, the session will be discarded.") },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) {
                 Text("End race", color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+            ) {
                 Text("Keep racing")
             }
         },
@@ -259,15 +276,22 @@ private fun IgnoreAthleteDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Default.PersonOff, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
         title = { Text("Exclude athlete from this race?") },
         text = { Text("Remove $athleteName from this race? They will not appear in the session results. Their saved start list entry will not be changed.") },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) {
                 Text("Exclude athlete", color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+            ) {
                 Text("Cancel")
             }
         },

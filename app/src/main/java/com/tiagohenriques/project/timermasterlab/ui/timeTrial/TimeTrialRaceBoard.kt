@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -41,11 +42,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceActionButton
 import com.tiagohenriques.project.timermasterlab.ui.components.FinishedRaceBadge
-import com.tiagohenriques.project.timermasterlab.ui.theme.positiveActionColors
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRacePaneHeader
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceStatus
 import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusColor
-import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusContentColor
 import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusLabel
 import com.tiagohenriques.project.timermasterlab.ui.components.pressScale
 import com.tiagohenriques.project.timermasterlab.ui.components.rememberFinishLineScrollState
@@ -233,14 +232,20 @@ private fun RacePane(
 ) {
     val metrics = LocalUiMetrics.current
     val paneGap = 8.dp
+    val paneAccent = if (status == LiveRaceStatus.Queued) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.tertiary
+    }
+    val paneShape = RoundedCornerShape(metrics.cardRadius)
     Column(
         modifier = modifier
+            .background(MaterialTheme.colorScheme.surfaceContainerLow, paneShape)
             .border(
-                1.dp,
-                if (status == LiveRaceStatus.Queued) positiveActionColors.container else MaterialTheme.colorScheme.error,
-                RoundedCornerShape(metrics.cardRadius),
+                BorderStroke(1.5.dp, paneAccent.copy(alpha = 0.8f)),
+                paneShape,
             )
-            .padding(6.dp),
+            .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(paneGap),
     ) {
         LiveRacePaneHeader(title = title, count = count, status = status)
@@ -297,6 +302,10 @@ private fun AthleteRaceRow(
             .pressScale(interaction),
         shape = RoundedCornerShape(metrics.cardRadius),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        border = BorderStroke(
+            1.dp,
+            liveRaceStatusColor(status).copy(alpha = 0.28f),
+        ),
     ) {
         Row(
             modifier = Modifier
@@ -305,7 +314,7 @@ private fun AthleteRaceRow(
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OrderBadge(item.startOrder, liveRaceStatusColor(status), liveRaceStatusContentColor(status))
+            OrderBadge(item.startOrder, liveRaceStatusColor(status))
             Spacer(Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -323,17 +332,24 @@ private fun AthleteRaceRow(
             }
 
             if (isQueued || isRunning) {
-                IconButton(
-                    onClick = if (isQueued) onIgnore else onCancelStart,
-                    enabled = controlsEnabled,
-                    modifier = Modifier.size(48.dp),
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.1f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)),
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = if (isQueued) "Exclude ${item.athlete.name} from this race" else "Cancel start for ${item.athlete.name}",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    IconButton(
+                        onClick = if (isQueued) onIgnore else onCancelStart,
+                        enabled = controlsEnabled,
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = if (isQueued) "Exclude ${item.athlete.name} from this race" else "Cancel start for ${item.athlete.name}",
+                            tint = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
+                Spacer(Modifier.width(8.dp))
             }
 
             Box(
@@ -343,8 +359,8 @@ private fun AthleteRaceRow(
                 when {
                     isQueued -> LiveRaceActionButton(
                         label = "Start",
-                        containerColor = positiveActionColors.container,
-                        contentColor = positiveActionColors.content,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                         onClick = onStart,
                         enabled = controlsEnabled,
                         modifier = Modifier.fillMaxWidth(),
@@ -377,18 +393,23 @@ private fun AthleteRaceRow(
 }
 
 @Composable
-private fun OrderBadge(order: Int, accent: Color, contentColor: Color) {
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .background(accent, CircleShape),
-        contentAlignment = Alignment.Center,
+private fun OrderBadge(order: Int, accent: Color) {
+    Surface(
+        shape = CircleShape,
+        color = accent.copy(alpha = 0.12f),
+        contentColor = accent,
+        border = BorderStroke(1.5.dp, accent),
     ) {
-        Text(
-            text = order.toString(),
-            style = LocalUiMetrics.current.label,
-            color = contentColor,
-            maxLines = 1,
-        )
+        Box(
+            modifier = Modifier.size(34.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = order.toString(),
+                style = LocalUiMetrics.current.label,
+                color = accent,
+                maxLines = 1,
+            )
+        }
     }
 }

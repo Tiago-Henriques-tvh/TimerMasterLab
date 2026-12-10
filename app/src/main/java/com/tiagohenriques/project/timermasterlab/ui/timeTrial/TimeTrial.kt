@@ -15,9 +15,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Grading
 import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +38,7 @@ import androidx.navigation.NavHostController
 import com.tiagohenriques.project.timermasterlab.data.models.Type
 import com.tiagohenriques.project.timermasterlab.navigation.TimerMasterLabAppScreens
 import com.tiagohenriques.project.timermasterlab.ui.components.HeaderCard
+import com.tiagohenriques.project.timermasterlab.ui.components.RaceSectionHeading
 import com.tiagohenriques.project.timermasterlab.ui.components.ScreenCard
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalWindowSize
 import com.tiagohenriques.project.timermasterlab.ui.responsive.WindowSize
@@ -109,12 +113,7 @@ fun TimeTrial(navController: NavHostController) {
                 )
             }
             item {
-                Text(
-                    text = "Your race",
-                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
-                    color = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(start = 4.dp, top = 4.dp),
-                )
+                RaceSectionHeading()
             }
             items(
                 items = timeTrialScreensList,
@@ -132,6 +131,16 @@ fun TimeTrial(navController: NavHostController) {
                         title = screen.title,
                         description = screen.description,
                         icon = screen.icon,
+                        statusLabel = when (index) {
+                            0 -> "PREPARE ATHLETES"
+                            1 -> "READY TO LAUNCH"
+                            else -> "REVIEW SESSION"
+                        },
+                        actionLabel = when (index) {
+                            0 -> "VIEW LIST"
+                            1 -> "START RACE"
+                            else -> "RESULTS"
+                        },
                         onClick = {
                             if (screen.route == TimerMasterLabAppScreens.BeginTimeTrial.name) {
                                 showSharedChoice = true
@@ -142,7 +151,7 @@ fun TimeTrial(navController: NavHostController) {
                         accentIndex = index,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 2.dp)
+                            .padding(horizontal = 2.dp),
                     )
                 }
 
@@ -152,19 +161,30 @@ fun TimeTrial(navController: NavHostController) {
     if (showSharedChoice) {
         AlertDialog(
             onDismissRequest = { showSharedChoice = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Groups,
+                    contentDescription = null,
+                    tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                )
+            },
             title = { Text("Share this time trial?") },
             text = { Text("Use a shared session to start and stop athletes from different phones.") },
             confirmButton = {
                 TextButton(onClick = {
                     showSharedChoice = false
                     navController.navigate(TimerMasterLabAppScreens.SharedTimeTrial.name)
-                }) { Text("Shared session") }
+                }, colors = ButtonDefaults.textButtonColors(contentColor = androidx.compose.material3.MaterialTheme.colorScheme.primary)) {
+                    Text("Shared session")
+                }
             },
             dismissButton = {
                 TextButton(onClick = {
                     showSharedChoice = false
                     navController.navigate(TimerMasterLabAppScreens.BeginTimeTrial.name)
-                }) { Text("This phone only") }
+                }, colors = ButtonDefaults.textButtonColors(contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)) {
+                    Text("This phone only")
+                }
             },
         )
     }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -126,15 +127,32 @@ fun HeaderCard(
                 .padding(start = 20.dp, end = 140.dp, top = 18.dp, bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = accent.copy(alpha = 0.18f),
+                contentColor = Color.White,
+            ) {
+                Text(
+                    text = if (groupRace) "RACE MODE  //  MASS START" else "RACE MODE  //  ELITE TIMING",
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.5.sp,
+                )
+            }
             Text(
-                text = "RACE MODE",
-                style = MaterialTheme.typography.labelSmall,
-                color = accent,
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = Color.White,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 1.2.sp,
+                maxLines = 1,
             )
-            Text(text = title, style = MaterialTheme.typography.headlineSmall, color = Color.White)
-            Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = Color.White)
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.84f),
+                maxLines = 2,
+            )
             Box(
                 modifier = Modifier
                     .padding(top = 5.dp)

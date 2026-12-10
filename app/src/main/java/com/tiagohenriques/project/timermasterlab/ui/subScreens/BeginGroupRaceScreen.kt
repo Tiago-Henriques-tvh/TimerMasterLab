@@ -4,7 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -87,6 +92,7 @@ fun BeginGroupRaceScreen(navController: NavHostController) {
     if (showAbortConfirm) {
         AlertDialog(
             onDismissRequest = { showAbortConfirm = false },
+            icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { Text("End the race early?") },
             text = { Text("Running timers will stop now. Their current times will be saved and ranked as results, even though these athletes may not have finished. Athletes who did not start will be excluded. If no one started, the session will be discarded.") },
             confirmButton = {
@@ -95,12 +101,16 @@ fun BeginGroupRaceScreen(navController: NavHostController) {
                         showAbortConfirm = false
                         viewModel.abortTrial()
                     },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) {
                     Text("End race", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showAbortConfirm = false }) {
+                TextButton(
+                    onClick = { showAbortConfirm = false },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                ) {
                     Text("Keep racing")
                 }
             },
@@ -109,16 +119,22 @@ fun BeginGroupRaceScreen(navController: NavHostController) {
     if (groupToReset != null) {
         AlertDialog(
             onDismissRequest = { groupToReset = null },
+            icon = { Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.secondary) },
             title = { Text("Cancel group start?") },
             text = { Text("Return group $groupToReset to the waiting list? Their current running times will be discarded.") },
             confirmButton = {
                 TextButton(onClick = {
                     groupToReset?.let(viewModel::cancelGroupStart)
                     groupToReset = null
-                }) { Text("Cancel start") }
+                }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                    Text("Cancel start")
+                }
             },
             dismissButton = {
-                TextButton(onClick = { groupToReset = null }) { Text("Keep running") }
+                TextButton(
+                    onClick = { groupToReset = null },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                ) { Text("Keep running") }
             },
         )
     }

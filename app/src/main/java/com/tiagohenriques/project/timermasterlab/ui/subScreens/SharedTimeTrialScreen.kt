@@ -16,6 +16,10 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Login
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.PersonOff
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -189,6 +193,22 @@ fun SharedTimeTrialScreen(navController: NavHostController, groupRace: Boolean =
     pendingAction?.let { (action, key) ->
         AlertDialog(
             onDismissRequest = { pendingAction = null },
+            icon = {
+                Icon(
+                    imageVector = when (action) {
+                        SharedAction.END -> Icons.Default.Flag
+                        SharedAction.IGNORE -> Icons.Default.PersonOff
+                        SharedAction.RESET_GROUP, SharedAction.RESET -> Icons.Default.Refresh
+                        else -> Icons.Default.Warning
+                    },
+                    contentDescription = null,
+                    tint = if (action == SharedAction.END || action == SharedAction.IGNORE) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.secondary
+                    },
+                )
+            },
             title = { Text(when (action) {
                 SharedAction.END -> "End the shared race?"
                 SharedAction.IGNORE -> "Exclude this athlete?"
@@ -206,12 +226,28 @@ fun SharedTimeTrialScreen(navController: NavHostController, groupRace: Boolean =
                 TextButton(
                     onClick = { pendingAction = null; viewModel.act(action, key) },
                     enabled = enabled,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = if (
+                            action == SharedAction.END ||
+                            action == SharedAction.IGNORE ||
+                            action == SharedAction.RESET ||
+                            action == SharedAction.RESET_GROUP
+                        ) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
+                    ),
                 ) {
                     Text("Confirm")
                 }
             },
-            dismissButton = { TextButton(onClick = { pendingAction = null }) { Text("Cancel") } },
+            dismissButton = {
+                TextButton(
+                    onClick = { pendingAction = null },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                ) { Text("Cancel") }
+            },
         )
     }
 }
@@ -334,14 +370,23 @@ internal fun SharedSessionDialog(
                 TextButton(
                     onClick = { onJoin(code) },
                     enabled = connected && !busy && code.isNotBlank(),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                 ) { Text(if (busy) "Joining..." else "Join session") }
             }
         },
         dismissButton = {
             if (joining) {
-                TextButton(onClick = { joining = false }, enabled = !busy) { Text("Back") }
+                TextButton(
+                    onClick = { joining = false },
+                    enabled = !busy,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                ) { Text("Back") }
             } else {
-                TextButton(onClick = onDismiss, enabled = !busy) { Text("Cancel") }
+                TextButton(
+                    onClick = onDismiss,
+                    enabled = !busy,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                ) { Text("Cancel") }
             }
         },
     )

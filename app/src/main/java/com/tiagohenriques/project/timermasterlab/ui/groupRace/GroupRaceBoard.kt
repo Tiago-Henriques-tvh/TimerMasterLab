@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -42,9 +44,7 @@ import com.tiagohenriques.project.timermasterlab.ui.components.FinishedRaceBadge
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRacePaneHeader
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceStatus
 import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusColor
-import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusContentColor
 import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStartColor
-import com.tiagohenriques.project.timermasterlab.ui.theme.positiveActionColors
 import com.tiagohenriques.project.timermasterlab.ui.components.pressScale
 import com.tiagohenriques.project.timermasterlab.ui.components.rememberFinishLineScrollState
 import com.tiagohenriques.project.timermasterlab.ui.components.rememberStartQueueScrollState
@@ -182,12 +182,22 @@ private fun GroupRacePane(
 
     Column(
         modifier = modifier
-            .border(
-                1.dp,
-                if (isStartQueue) positiveActionColors.container else MaterialTheme.colorScheme.error,
+            .background(
+                MaterialTheme.colorScheme.surfaceContainerLow,
                 RoundedCornerShape(metrics.cardRadius),
             )
-            .padding(6.dp),
+            .border(
+                BorderStroke(
+                    1.5.dp,
+                    if (isStartQueue) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+                    } else {
+                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.8f)
+                    },
+                ),
+                RoundedCornerShape(metrics.cardRadius),
+            )
+            .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(gap),
     ) {
         LiveRacePaneHeader(title = title, count = athletes.size, status = paneStatus)
@@ -270,6 +280,10 @@ private fun GroupRaceAthleteRow(
             .pressScale(interaction),
         shape = RoundedCornerShape(metrics.cardRadius),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        border = BorderStroke(
+            1.dp,
+            liveRaceStatusColor(status).copy(alpha = 0.28f),
+        ),
     ) {
         Row(
             modifier = Modifier
@@ -278,11 +292,7 @@ private fun GroupRaceAthleteRow(
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GroupBadge(
-                item.startOrder,
-                liveRaceStatusColor(status),
-                contentColor = liveRaceStatusContentColor(status),
-            )
+            GroupBadge(item.startOrder, liveRaceStatusColor(status))
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -303,13 +313,20 @@ private fun GroupRaceAthleteRow(
             }
 
             if (row.canCancelGroup) {
-                IconButton(onClick = onCancelStart, enabled = controlsEnabled, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Cancel start for group ${item.startOrder}",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.1f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)),
+                ) {
+                    IconButton(onClick = onCancelStart, enabled = controlsEnabled, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Cancel start for group ${item.startOrder}",
+                            tint = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
+                Spacer(Modifier.width(8.dp))
             }
 
             Box(
@@ -320,7 +337,7 @@ private fun GroupRaceAthleteRow(
                     isStartQueue && row.isGroupLeader -> LiveRaceActionButton(
                         label = "Start group",
                         containerColor = liveRaceStartColor,
-                        contentColor = positiveActionColors.content,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                         onClick = onStart,
                         enabled = controlsEnabled,
                         modifier = Modifier.fillMaxWidth(),
@@ -369,18 +386,23 @@ private fun StatusSlot(text: String, isFinished: Boolean = false) {
 }
 
 @Composable
-private fun GroupBadge(groupOrder: Int, accent: Color, contentColor: Color) {
-    Box(
-        modifier = Modifier
-            .size(30.dp)
-            .background(accent, CircleShape),
-        contentAlignment = Alignment.Center,
+private fun GroupBadge(groupOrder: Int, accent: Color) {
+    Surface(
+        shape = CircleShape,
+        color = accent.copy(alpha = 0.12f),
+        contentColor = accent,
+        border = BorderStroke(1.5.dp, accent),
     ) {
-        Text(
-            text = groupOrder.toString(),
-            style = LocalUiMetrics.current.label,
-            color = contentColor,
-            maxLines = 1,
-        )
+        Box(
+            modifier = Modifier.size(30.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = groupOrder.toString(),
+                style = LocalUiMetrics.current.label,
+                color = accent,
+                maxLines = 1,
+            )
+        }
     }
 }

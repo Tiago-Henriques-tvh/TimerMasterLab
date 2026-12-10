@@ -5,7 +5,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,9 +21,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timer
@@ -31,6 +40,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +56,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,20 +83,36 @@ fun HomeScreen(navController: NavController) {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
+        val background = MaterialTheme.colorScheme.background
         Box(
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 12.dp)
-                .size(340.dp)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f),
-                            Color.Transparent,
-                        ),
-                    ),
-                ),
-        )
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .aspectRatio(2.02f)
+                .drawWithCache {
+                    val horizontalFade = Brush.horizontalGradient(
+                        listOf(background, Color.Transparent, Color.Transparent, background),
+                    )
+                    val verticalFade = Brush.verticalGradient(
+                        listOf(background, Color.Transparent, Color.Transparent, background),
+                    )
+                    onDrawWithContent {
+                        drawContent()
+                        drawRect(horizontalFade)
+                        drawRect(verticalFade)
+                    }
+                },
+        ) {
+            Image(
+                painter = painterResource(R.drawable.racetrack),
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = 0.38f }
+                    .blur(1.dp),
+            )
+        }
         AnimatedVisibility(
             visible = shown,
             enter = fadeIn(tween(520)) + slideInVertically(tween(520)) { it / 12 },
@@ -121,11 +148,11 @@ private fun CompactHome(
         horizontalAlignment = Alignment.Start,
     ) {
         Wordmark()
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.weight(0.2f))
         TrackClock(align = TextAlign.Start)
         Spacer(Modifier.height(28.dp))
         OpeningLine(align = TextAlign.Start)
-        Spacer(Modifier.weight(1.15f))
+        Spacer(Modifier.weight(1.95f))
         RaceActions(onTimeTrial, onGroupRace)
         Spacer(Modifier.height(8.dp))
         SettingsLink(onSettings, modifier = Modifier.align(Alignment.CenterHorizontally))
@@ -194,7 +221,9 @@ private fun TrackClock(align: TextAlign) {
     val marker = if (use24Hour) null else now.format(DateTimeFormatter.ofPattern("a", locale))
     val date = now.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale))
 
-    Column(horizontalAlignment = if (align == TextAlign.Center) Alignment.CenterHorizontally else Alignment.Start) {
+    Column(
+        horizontalAlignment = if (align == TextAlign.Center) Alignment.CenterHorizontally else Alignment.Start,
+    ) {
         Text(
             text = "Local time",
             style = MaterialTheme.typography.labelMedium,
@@ -271,8 +300,8 @@ private fun RaceActions(
             detail = "Start and time athletes individually.",
             icon = Icons.Default.Timer,
             accent = MaterialTheme.colorScheme.primary,
-            container = MaterialTheme.colorScheme.primary,
-            onContainer = MaterialTheme.colorScheme.onPrimary,
+            actionContent = MaterialTheme.colorScheme.onPrimary,
+            badge = "SOLO · INDIVIDUAL",
             onClick = onTimeTrial,
         )
         HomeAction(
@@ -280,8 +309,8 @@ private fun RaceActions(
             detail = "Start groups together and time each athlete.",
             icon = Icons.Default.Groups,
             accent = MaterialTheme.colorScheme.tertiary,
-            container = MaterialTheme.colorScheme.tertiary,
-            onContainer = MaterialTheme.colorScheme.onTertiary,
+            actionContent = MaterialTheme.colorScheme.onTertiary,
+            badge = "MASS START · MULTI",
             onClick = onGroupRace,
         )
     }
@@ -293,10 +322,11 @@ private fun HomeAction(
     detail: String,
     icon: ImageVector,
     accent: Color,
-    container: Color,
-    onContainer: Color,
+    actionContent: Color,
+    badge: String,
     onClick: () -> Unit,
 ) {
+    val shape = RoundedCornerShape(18.dp)
     val interaction = remember { MutableInteractionSource() }
     Card(
         onClick = onClick,
@@ -304,42 +334,95 @@ private fun HomeAction(
         modifier = Modifier
             .fillMaxWidth()
             .pressScale(interaction),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = CardDefaults.outlinedCardBorder(),
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = CardDefaults.outlinedCardBorder().copy(width = 1.5.dp, brush = Brush.linearGradient(listOf(accent, accent.copy(alpha = 0.55f)))),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(accent.copy(alpha = 0.12f), Color.Transparent, accent.copy(alpha = 0.05f)),
+                    ),
+                )
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(46.dp)
-                    .background(container, RoundedCornerShape(14.dp)),
+                    .size(48.dp)
+                    .background(accent.copy(alpha = 0.16f), RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(imageVector = icon, contentDescription = null, tint = onContainer)
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(30.dp),
+                )
             }
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
+            Spacer(Modifier.width(10.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = detail,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Surface(
+                    shape = CircleShape,
+                    color = accent.copy(alpha = 0.18f),
+                    contentColor = accent,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Icon(Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(12.dp))
+                        Text(
+                            text = badge,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
             }
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                tint = accent,
-            )
+            Spacer(Modifier.width(8.dp))
+            Surface(
+                shape = CircleShape,
+                color = accent,
+                contentColor = actionContent,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        text = "START",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
         }
     }
 }
