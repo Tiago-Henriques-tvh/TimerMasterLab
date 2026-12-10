@@ -1,6 +1,7 @@
 package com.tiagohenriques.project.timermasterlab.ui.timeTrial
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceActionButton
+import com.tiagohenriques.project.timermasterlab.ui.theme.positiveActionColors
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRacePaneHeader
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceStatus
 import com.tiagohenriques.project.timermasterlab.ui.components.liveRaceStatusColor
@@ -285,6 +287,7 @@ private fun AthleteRaceRow(
             .pressScale(interaction),
         shape = RoundedCornerShape(metrics.cardRadius),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        border = BorderStroke(1.dp, liveRaceStatusColor(status).copy(alpha = 0.4f)),
     ) {
         Row(
             modifier = Modifier
@@ -331,8 +334,8 @@ private fun AthleteRaceRow(
                 when {
                     isQueued -> LiveRaceActionButton(
                         label = "Start",
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        containerColor = positiveActionColors.container,
+                        contentColor = positiveActionColors.content,
                         onClick = onStart,
                         enabled = controlsEnabled,
                         modifier = Modifier.fillMaxWidth(),

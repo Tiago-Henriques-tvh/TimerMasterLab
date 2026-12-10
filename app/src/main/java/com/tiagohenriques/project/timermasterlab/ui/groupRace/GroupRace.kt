@@ -142,7 +142,6 @@ fun GroupRace(navController: NavHostController) {
                             }
                         },
                         accentIndex = index,
-                        groupRace = true,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 2.dp)

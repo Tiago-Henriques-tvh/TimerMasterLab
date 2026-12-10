@@ -279,9 +279,9 @@ private fun RaceActions(
             title = stringResource(TimerMasterLabAppScreens.GroupRace.title),
             detail = "Start groups together and time each athlete.",
             icon = Icons.Default.Groups,
-            accent = MaterialTheme.colorScheme.secondary,
-            container = MaterialTheme.colorScheme.secondary,
-            onContainer = MaterialTheme.colorScheme.onSecondary,
+            accent = MaterialTheme.colorScheme.tertiary,
+            container = MaterialTheme.colorScheme.tertiary,
+            onContainer = MaterialTheme.colorScheme.onTertiary,
             onClick = onGroupRace,
         )
     }

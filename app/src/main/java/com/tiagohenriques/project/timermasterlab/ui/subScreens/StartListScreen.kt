@@ -5,6 +5,8 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,6 +74,8 @@ import com.tiagohenriques.project.timermasterlab.logging.AppLogger
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
 import com.tiagohenriques.project.timermasterlab.ui.components.AddAthleteDialog
 import com.tiagohenriques.project.timermasterlab.ui.components.ReorderableLazyColumn
+import com.tiagohenriques.project.timermasterlab.ui.theme.raceAccentGradient
+import com.tiagohenriques.project.timermasterlab.ui.theme.positiveActionColors
 import com.tiagohenriques.project.timermasterlab.ui.utils.shareStartListFile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
@@ -329,7 +333,11 @@ private fun StartListContent(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(22.dp))
+                    .border(1.dp, raceAccentGradient, RoundedCornerShape(22.dp))
+                    .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -390,8 +398,8 @@ private fun StartListContent(
                         .height(metrics.buttonHeight),
                     shape = RoundedCornerShape(metrics.cardRadius),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        containerColor = positiveActionColors.container,
+                        contentColor = positiveActionColors.content,
                     ),
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null)
@@ -627,14 +635,14 @@ private fun StartListContent(
                         .height(metrics.buttonHeight),
                     shape = RoundedCornerShape(metrics.cardRadius),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        containerColor = positiveActionColors.container,
+                        contentColor = positiveActionColors.content,
                     ),
                 ) {
                     if (isSaving) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             strokeWidth = 2.dp,
                         )
                         Spacer(Modifier.width(8.dp))

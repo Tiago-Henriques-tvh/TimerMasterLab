@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -38,6 +39,7 @@ import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalWindowSize
 import com.tiagohenriques.project.timermasterlab.ui.responsive.WindowSize
 import com.tiagohenriques.project.timermasterlab.ui.timeTrial.TimeTrialRaceBoard
+import com.tiagohenriques.project.timermasterlab.ui.theme.positiveActionColors
 
 @Composable
 fun SharedTimeTrialScreen(navController: NavHostController, groupRace: Boolean = false) {
@@ -197,11 +199,16 @@ fun SharedTimeTrialScreen(navController: NavHostController, groupRace: Boolean =
                     TextButton(
                         onClick = { viewModel.join(code, groupRace) },
                         enabled = connected && !state.busy && code.isNotBlank(),
+                        colors = ButtonDefaults.textButtonColors(contentColor = positiveActionColors.container),
                     ) { Text("Join session") }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.create(groupRace) }, enabled = connected && !state.busy) {
+                TextButton(
+                    onClick = { viewModel.create(groupRace) },
+                    enabled = connected && !state.busy,
+                    colors = ButtonDefaults.textButtonColors(contentColor = positiveActionColors.container),
+                ) {
                     Text("Create session")
                 }
             },
@@ -228,7 +235,11 @@ fun SharedTimeTrialScreen(navController: NavHostController, groupRace: Boolean =
                 "This change affects every connected phone."
             }) },
             confirmButton = {
-                TextButton(onClick = { pendingAction = null; viewModel.act(action, key) }, enabled = enabled) {
+                TextButton(
+                    onClick = { pendingAction = null; viewModel.act(action, key) },
+                    enabled = enabled,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) {
                     Text("Confirm")
                 }
             },

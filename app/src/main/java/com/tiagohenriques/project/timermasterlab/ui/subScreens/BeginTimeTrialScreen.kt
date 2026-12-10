@@ -36,11 +36,13 @@ import androidx.navigation.NavHostController
 import com.tiagohenriques.project.timermasterlab.di.AppViewModelProvider
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceActionButton
 import com.tiagohenriques.project.timermasterlab.ui.components.LiveRaceLifecycle
+import com.tiagohenriques.project.timermasterlab.ui.theme.positiveActionColors
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalWindowSize
 import com.tiagohenriques.project.timermasterlab.ui.responsive.WindowSize
 import com.tiagohenriques.project.timermasterlab.ui.timeTrial.TimeTrialRaceBoard
 import com.tiagohenriques.project.timermasterlab.ui.utils.Utils.Companion.formatLiveDuration
+import com.tiagohenriques.project.timermasterlab.ui.theme.raceAccentGradient
 
 @Composable
 fun BeginTimeTrialScreen(navController: NavHostController) {
@@ -170,7 +172,7 @@ internal fun RaceClockHeader(
     groupRace: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
-    val accent = if (groupRace) colors.secondary else colors.primary
+    val accent = colors.primary
     val shape = RoundedCornerShape(20.dp)
     Row(
         modifier = Modifier
@@ -179,7 +181,7 @@ internal fun RaceClockHeader(
                 Brush.horizontalGradient(listOf(colors.surfaceContainerHigh, accent.copy(alpha = 0.13f), colors.surfaceContainerHigh)),
                 shape,
             )
-            .border(1.dp, colors.outlineVariant.copy(alpha = 0.55f), shape)
+            .border(1.dp, raceAccentGradient, shape)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -212,14 +214,14 @@ internal fun RaceClockHeader(
                 else -> "End race"
             },
             containerColor = if (hasEnded) {
-                MaterialTheme.colorScheme.primary
+                positiveActionColors.container
             } else {
                 MaterialTheme.colorScheme.error
             },
             onClick = onAbortOrDone,
             enabled = actionEnabled && !isSaving && (hasEnded || canAbort),
             contentColor = if (hasEnded) {
-                MaterialTheme.colorScheme.onPrimary
+                positiveActionColors.content
             } else {
                 MaterialTheme.colorScheme.onError
             },

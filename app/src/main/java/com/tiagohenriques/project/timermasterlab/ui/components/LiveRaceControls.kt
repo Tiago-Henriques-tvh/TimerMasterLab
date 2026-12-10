@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.tiagohenriques.project.timermasterlab.ui.responsive.LocalUiMetrics
+import com.tiagohenriques.project.timermasterlab.ui.theme.positiveActionColors
 
 enum class LiveRaceStatus {
     Queued,
@@ -31,7 +32,7 @@ enum class LiveRaceStatus {
 }
 
 val liveRaceStartColor: Color
-    @Composable get() = MaterialTheme.colorScheme.secondary
+    @Composable get() = positiveActionColors.container
 
 @Composable
 fun liveRaceStatusColor(status: LiveRaceStatus): Color = when (status) {
